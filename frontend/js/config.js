@@ -10,7 +10,7 @@
    * Kosongkan untuk mode lokal (fallback localStorage).
    * Jika diisi, storage.js memakai fetch POST text/plain;charset=utf-8.
    */
-  const GAS_WEBAPP_URL = "";
+  const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzsKwyFgAfdV3N2Bu9YuZIR0AN57AZmSXYeWCQzEZFMcTaoshZWgbgxB0VrQsVInuSMCw/exec";
 
   /** Token API opsional untuk validasi doPost (kosong = tanpa validasi). */
   const GAS_API_TOKEN = "";
