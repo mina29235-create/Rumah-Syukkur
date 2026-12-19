@@ -137,15 +137,22 @@
     const sx = 60; // px per meter horizontal
     const sy = 34; // px per meter vertikal
     const pad = 46;
+    const dimColor = "#8a5a00";
 
-    const groundY = 60;
-    const footW = 1.6; // meter lebar pondasi
-    const W = 6 * sx; // area horizontal lebar 6 m
+    const footW = 1.6;
+    const W = 6 * sx;
     const depthH = kedalaman * sy;
-    const wallH = tinggiDinding * jumlahLantai * sy * 0.5; // dinding ditampilkan setengah skala
+    const wallH = tinggiDinding * jumlahLantai * sy * 0.5;
+    const sloofH = 0.20 * sy;
+    const footplatH = 0.25 * sy;
+    const uruganH = 0.10 * sy;
+    const aanstampingH = 0.15 * sy;
+    const batuH = 0.30 * sy;
 
-    const H = groundY + depthH + wallH + 60;
-    const bx = { w: W + pad * 2, h: H + 40, pad: pad, vb: "0 0 " + A.roundTo(W + pad * 2, 1) + " " + A.roundTo(H + 40, 1) };
+    // Garis tanah diposisikan agar dinding di atasnya terlihat penuh (viewBox atas rapat)
+    const groundY = sloofH + wallH + 28;
+    const H = groundY + depthH + 22;
+    const bx = { w: W + pad * 2, h: H + 16, pad: pad, vb: "0 0 " + A.roundTo(W + pad * 2, 1) + " " + A.roundTo(H + 16, 1) };
     const cx = bx.pad + W / 2;
     const groundLineY = groundY;
 
@@ -163,31 +170,38 @@
     if (showGalian) {
       const topW = (footW / 2 + 0.6) * sx;
       parts.push('<polygon points="' + A.roundTo(cx - topW, 1) + ',' + A.roundTo(groundLineY, 1) + ' ' + A.roundTo(cx + topW, 1) + ',' + A.roundTo(groundLineY, 1) + ' ' + A.roundTo(cx + halfFoot, 1) + ',' + A.roundTo(groundLineY + depthH, 1) + ' ' + A.roundTo(cx - halfFoot, 1) + ',' + A.roundTo(groundLineY + depthH, 1) + '" fill="none" stroke="' + COL.galian + '" stroke-width="1.6" stroke-dasharray="4,3"/>');
-      parts.push('<text x="' + A.roundTo(cx + topW + 8, 1) + '" y="' + A.roundTo(groundLineY + depthH / 2, 1) + '" font-size="11" fill="' + COL.galian + '">Galian ' + esc(num(kedalaman)) + ' m</text>');
+      parts.push('<text x="' + A.roundTo(cx + topW + 8, 1) + '" y="' + A.roundTo(groundLineY + depthH / 2, 1) + '" font-size="11" fill="' + dimColor + '">Galian ' + esc(num(kedalaman)) + ' m</text>');
     }
 
-    // Lapisan urugan pasir, aanstamping, batu kali
     const footTopY = groundLineY + depthH;
-    const uruganH = 0.10 * sy;
-    const aanstampingH = 0.15 * sy;
-    const batuH = 0.30 * sy;
-    const sloofH = 0.20 * sy;
-    const footplatH = 0.25 * sy;
 
     // Footplat (focus)
     const showFoot = focus === "Semua" || focus === "Footplat";
     if (showFoot) {
       const fw = (footW / 2) * sx;
       parts.push('<rect x="' + A.roundTo(cx - fw, 1) + '" y="' + A.roundTo(footTopY - footplatH, 1) + '" width="' + A.roundTo(fw * 2, 1) + '" height="' + A.roundTo(footplatH, 1) + '" fill="' + COL.accent + '" opacity="0.28" stroke="' + COL.accent + '" stroke-width="1.4"/>');
-      parts.push('<text x="' + A.roundTo(cx, 1) + '" y="' + A.roundTo(footTopY - footplatH - 4, 1) + '" font-size="10" text-anchor="middle" fill="' + COL.accent + '">Footplat 80x80</text>');
+      parts.push('<text x="' + A.roundTo(cx, 1) + '" y="' + A.roundTo(footTopY - footplatH - 4, 1) + '" font-size="10" text-anchor="middle" fill="' + dimColor + '">Footplat 80x80</text>');
     }
 
-    // Lapisan pondasi
+    // Lapisan pondasi (urug pasir, aanstamping, batu kali)
     let y = footTopY;
-    parts.push('<rect x="' + A.roundTo(cx - halfFoot, 1) + '" y="' + A.roundTo(y, 1) + '" width="' + A.roundTo(halfFoot * 2, 1) + '" height="' + A.roundTo(uruganH, 1) + '" fill="#d9c98f"/>'); y += uruganH;
-    parts.push('<rect x="' + A.roundTo(cx - halfFoot, 1) + '" y="' + A.roundTo(y, 1) + '" width="' + A.roundTo(halfFoot * 2, 1) + '" height="' + A.roundTo(aanstampingH, 1) + '" fill="#b9a86a"/>'); y += aanstampingH;
-    parts.push('<rect x="' + A.roundTo(cx - halfFoot, 1) + '" y="' + A.roundTo(y, 1) + '" width="' + A.roundTo(halfFoot * 2, 1) + '" height="' + A.roundTo(batuH, 1) + '" fill="#6d7a94" stroke="#4a5570" stroke-width="1"/>'); y += batuH;
-    parts.push('<text x="' + A.roundTo(cx - halfFoot - 8, 1) + '" y="' + A.roundTo(footTopY + (y - footTopY) / 2, 1) + '" font-size="10" text-anchor="end" fill="' + COL.text + '">Urug pasir / Aanstamping / Batu kali</text>');
+    const labelX = cx - halfFoot - 8;
+    const lineX = cx - halfFoot;
+
+    parts.push('<rect x="' + A.roundTo(cx - halfFoot, 1) + '" y="' + A.roundTo(y, 1) + '" width="' + A.roundTo(halfFoot * 2, 1) + '" height="' + A.roundTo(uruganH, 1) + '" fill="#d9c98f"/>');
+    const urugMid = y + uruganH / 2; y += uruganH;
+    parts.push('<line x1="' + A.roundTo(labelX, 1) + '" y1="' + A.roundTo(urugMid, 1) + '" x2="' + A.roundTo(lineX, 1) + '" y2="' + A.roundTo(urugMid, 1) + '" stroke="#b8b2a4" stroke-width="1"/>');
+    parts.push('<text x="' + A.roundTo(labelX - 4, 1) + '" y="' + A.roundTo(urugMid + 3, 1) + '" font-size="9" text-anchor="end" fill="' + dimColor + '">Urug pasir</text>');
+
+    parts.push('<rect x="' + A.roundTo(cx - halfFoot, 1) + '" y="' + A.roundTo(y, 1) + '" width="' + A.roundTo(halfFoot * 2, 1) + '" height="' + A.roundTo(aanstampingH, 1) + '" fill="#b9a86a"/>');
+    const aanMid = y + aanstampingH / 2; y += aanstampingH;
+    parts.push('<line x1="' + A.roundTo(labelX, 1) + '" y1="' + A.roundTo(aanMid, 1) + '" x2="' + A.roundTo(lineX, 1) + '" y2="' + A.roundTo(aanMid, 1) + '" stroke="#b8b2a4" stroke-width="1"/>');
+    parts.push('<text x="' + A.roundTo(labelX - 4, 1) + '" y="' + A.roundTo(aanMid + 3, 1) + '" font-size="9" text-anchor="end" fill="' + dimColor + '">Aanstamping</text>');
+
+    parts.push('<rect x="' + A.roundTo(cx - halfFoot, 1) + '" y="' + A.roundTo(y, 1) + '" width="' + A.roundTo(halfFoot * 2, 1) + '" height="' + A.roundTo(batuH, 1) + '" fill="#6d7a94" stroke="#4a5570" stroke-width="1"/>');
+    const batuMid = y + batuH / 2; y += batuH;
+    parts.push('<line x1="' + A.roundTo(labelX, 1) + '" y1="' + A.roundTo(batuMid, 1) + '" x2="' + A.roundTo(lineX, 1) + '" y2="' + A.roundTo(batuMid, 1) + '" stroke="#b8b2a4" stroke-width="1"/>');
+    parts.push('<text x="' + A.roundTo(labelX - 4, 1) + '" y="' + A.roundTo(batuMid + 3, 1) + '" font-size="9" text-anchor="end" fill="' + dimColor + '">Batu kali</text>');
 
     // Sloof
     const sloofW = 0.15 * sx;
@@ -197,10 +211,10 @@
     const kolomW = 0.15 * sx;
     const wallTopY = groundLineY - sloofH - wallH;
     parts.push('<rect x="' + A.roundTo(cx - kolomW / 2, 1) + '" y="' + A.roundTo(wallTopY, 1) + '" width="' + A.roundTo(kolomW, 1) + '" height="' + A.roundTo(wallH + sloofH, 1) + '" fill="' + COL.wall + '"/>');
-    parts.push('<text x="' + A.roundTo(cx + 14, 1) + '" y="' + A.roundTo(wallTopY + 12, 1) + '" font-size="11" fill="' + COL.text + '">Dinding ' + esc(num(tinggiDinding)) + ' m x ' + esc(num(jumlahLantai, 0)) + ' lt</text>');
+    parts.push('<text x="' + A.roundTo(cx + 14, 1) + '" y="' + A.roundTo(wallTopY + 12, 1) + '" font-size="11" fill="' + dimColor + '">Dinding ' + esc(num(tinggiDinding)) + ' m x ' + esc(num(jumlahLantai, 0)) + ' lt</text>');
 
     // Label tanah
-    parts.push('<text x="' + A.roundTo(bx.pad + W + 10, 1) + '" y="' + A.roundTo(groundLineY + 4, 1) + '" font-size="11" fill="' + COL.text + '">± 0.00</text>');
+    parts.push('<text x="' + A.roundTo(bx.pad + W + 10, 1) + '" y="' + A.roundTo(groundLineY + 4, 1) + '" font-size="11" fill="' + dimColor + '">± 0.00</text>');
 
     return svgOpen(bx.vb, bx.w, bx.h) + parts.join("") + "</svg>";
   }

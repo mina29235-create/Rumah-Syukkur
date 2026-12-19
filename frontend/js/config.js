@@ -107,14 +107,16 @@
     orbitControls: "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js",
     exceljs: "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js",
     chartjs: "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js",
-    xlsx: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
+    xlsx: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+    jspdf: "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"
   };
   const VENDOR = {
     three: "./vendor/three.min.js",
     orbitControls: "./vendor/OrbitControls.js",
     exceljs: "./vendor/exceljs.min.js",
     chartjs: "./vendor/chart.umd.min.js",
-    xlsx: "./vendor/xlsx.full.min.js"
+    xlsx: "./vendor/xlsx.full.min.js",
+    jspdf: "./vendor/jspdf.umd.min.js"
   };
 
   /** Konfigurasi progres lapangan, RAP & upload foto. */

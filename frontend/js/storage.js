@@ -282,6 +282,166 @@
     return resp(true, "OK", { saved: (payload.rows || []).length }, "Pengaturan disimpan (lokal)");
   }
 
+  /* ---------- Arsip proyek (lokal) ---------- */
+  const LS_ARCHIVE = C.LS_PREFIX + "archive:v1";
+
+  function localArchive() {
+    let a;
+    try { a = JSON.parse(lsGet(LS_ARCHIVE) || "null"); } catch (e) { a = null; }
+    return a || { docs: [], audit: [] };
+  }
+  function localSaveArchive(a) { lsSet(LS_ARCHIVE, JSON.stringify(a)); return a; }
+  function localAuditKeyExists(a, key) {
+    return !!(key && a.audit && a.audit.some(function (x) { return x.idempotency_key === key; }));
+  }
+  function localAppendAudit(a, projectId, aksi, dari, ke, catatan, key) {
+    a.audit.push({ log_id: "AUD-" + Date.now().toString(36), timestamp: new Date().toISOString(), project_id: projectId, aksi: aksi, status_dari: dari, status_ke: ke, catatan: catatan || "", idempotency_key: key || "" });
+  }
+
+  function localSaveProjectDraft(payload) {
+    const a = localArchive();
+    const projectId = String(payload.project_id || "");
+    const versionNum = parseInt(payload.version_num || "1", 10) || 1;
+    const idKey = String(payload.idempotency_key || "");
+    if (!projectId) return resp(false, "INVALID", null, "project_id wajib diisi");
+    if (idKey && localAuditKeyExists(a, idKey)) return resp(true, "DUPLICATE", { duplicated: true }, "Draft sudah tersimpan (idempoten)");
+    const existing = a.docs.find(function (d) { return d.project_id === projectId; });
+    if (existing && (parseInt(existing.version_num || "0", 10) || 0) >= versionNum) {
+      return resp(false, "STALE_WRITE", null, "Versi baru sudah ada (version_num " + existing.version_num + ")");
+    }
+    const now = new Date().toISOString();
+    const doc = {
+      project_id: projectId, kode_proyek: payload.kode_proyek || projectId, nama_proyek: payload.nama_proyek || "",
+      versi: payload.versi || "", status: String(payload.status || "DRAFT").toUpperCase(),
+      previous_status: existing ? (existing.previous_status || "") : "",
+      provinsi_ikk: payload.provinsi_ikk || "", total_rab: payload.total_rab !== undefined ? payload.total_rab : 0,
+      luas_m2: payload.luas_m2 !== undefined ? payload.luas_m2 : 0,
+      snapshot_json: (typeof payload.snapshot_json === "string") ? payload.snapshot_json : JSON.stringify(payload.snapshot_json || {}),
+      pdf_status: existing ? (existing.pdf_status || "PENDING") : "PENDING",
+      pdf_file_id: existing ? (existing.pdf_file_id || "") : "", pdf_url: existing ? (existing.pdf_url || "") : "",
+      cancel_reason: existing ? (existing.cancel_reason || "") : "", approved_at: existing ? (existing.approved_at || "") : "",
+      created_at: existing ? (existing.created_at || now) : now, updated_at: now, version_num: versionNum
+    };
+    if (existing) Object.assign(existing, doc);
+    else a.docs.push(doc);
+    localAppendAudit(a, projectId, "saveProjectDraft", existing ? existing.status : "", doc.status, "Simpan draft v" + versionNum, idKey);
+    localSaveArchive(a);
+    return resp(true, "OK", { project_id: projectId, version_num: versionNum }, "Draft tersimpan");
+  }
+
+  function localListProjects(payload) {
+    const a = localArchive();
+    const filter = String((payload && payload.status) || "").toUpperCase();
+    const items = a.docs.filter(function (d) { return !filter || String(d.status).toUpperCase() === filter; })
+      .map(function (d) { const o = Object.assign({}, d); delete o.snapshot_json; return o; });
+    return resp(true, "OK", { items: items, count: items.length }, "Daftar proyek dimuat");
+  }
+
+  function localGetProjectSnapshot(payload) {
+    const a = localArchive();
+    const d = a.docs.find(function (x) { return x.project_id === String(payload.project_id) || x.kode_proyek === String(payload.kode_proyek); });
+    if (!d) return resp(false, "NOT_FOUND", null, "Proyek tidak ditemukan");
+    return resp(true, "OK", d, "Snapshot dimuat");
+  }
+
+  function localUploadProjectPdf(payload) {
+    const a = localArchive();
+    const projectId = String(payload.project_id || "");
+    const idKey = String(payload.idempotency_key || "");
+    if (idKey && localAuditKeyExists(a, idKey)) return resp(true, "DUPLICATE", { duplicated: true }, "PDF sudah diunggah (idempoten)");
+    const d = a.docs.find(function (x) { return x.project_id === projectId; });
+    if (!d) return resp(false, "NOT_FOUND", null, "Proyek tidak ditemukan");
+    // Hanya simpan metadata ringan; base64 PDF TIDAK disimpan
+    d.pdf_status = "READY"; d.pdf_file_id = "LOCAL-" + Date.now().toString(36).toUpperCase(); d.updated_at = new Date().toISOString();
+    localAppendAudit(a, projectId, "uploadProjectPdf", "PENDING", "READY", "PDF (metadata lokal)", idKey);
+    localSaveArchive(a);
+    return resp(true, "OK", { pdf_file_id: d.pdf_file_id }, "PDF tersimpan (metadata lokal)");
+  }
+
+  function localApproveProject(payload) {
+    const a = localArchive();
+    const projectId = String(payload.project_id || "");
+    const idKey = String(payload.idempotency_key || "");
+    if (!String(payload.admin_pin || "")) return resp(false, "UNAUTHORIZED", null, "PIN admin wajib diisi");
+    if (idKey && localAuditKeyExists(a, idKey)) return resp(true, "DUPLICATE", { duplicated: true }, "Proyek sudah disetujui (idempoten)");
+    const d = a.docs.find(function (x) { return x.project_id === projectId; });
+    if (!d) return resp(false, "NOT_FOUND", null, "Proyek tidak ditemukan");
+    if (String(d.status).toUpperCase() !== "DRAFT") return resp(false, "INVALID_STATUS", null, "Hanya DRAFT yang dapat disetujui");
+    localAppendAudit(a, projectId, "approveProject", d.status, "APPROVED", "Disetujui admin", idKey);
+    d.previous_status = d.status; d.status = "APPROVED"; d.approved_at = new Date().toISOString(); d.updated_at = d.approved_at;
+    localSaveArchive(a);
+    return resp(true, "OK", { status: "APPROVED" }, "Proyek disetujui");
+  }
+
+  function localCancelProject(payload) {
+    const a = localArchive();
+    const projectId = String(payload.project_id || "");
+    const reason = String(payload.cancel_reason || "").trim();
+    const idKey = String(payload.idempotency_key || "");
+    if (!String(payload.admin_pin || "")) return resp(false, "UNAUTHORIZED", null, "PIN admin wajib diisi");
+    if (!reason) return resp(false, "INVALID", null, "cancel_reason wajib diisi");
+    if (idKey && localAuditKeyExists(a, idKey)) return resp(true, "DUPLICATE", { duplicated: true }, "Proyek sudah dibatalkan (idempoten)");
+    const d = a.docs.find(function (x) { return x.project_id === projectId; });
+    if (!d) return resp(false, "NOT_FOUND", null, "Proyek tidak ditemukan");
+    if (String(d.status).toUpperCase() === "CANCELLED") return resp(false, "INVALID_STATUS", null, "Proyek sudah CANCELLED");
+    localAppendAudit(a, projectId, "cancelProject", d.status, "CANCELLED", reason, idKey);
+    d.previous_status = d.status; d.status = "CANCELLED"; d.cancel_reason = reason; d.updated_at = new Date().toISOString();
+    localSaveArchive(a);
+    return resp(true, "OK", { status: "CANCELLED" }, "Proyek dibatalkan (soft-delete)");
+  }
+
+  function localRestoreProject(payload) {
+    const a = localArchive();
+    const projectId = String(payload.project_id || "");
+    const idKey = String(payload.idempotency_key || "");
+    if (!String(payload.admin_pin || "")) return resp(false, "UNAUTHORIZED", null, "PIN admin wajib diisi");
+    if (idKey && localAuditKeyExists(a, idKey)) return resp(true, "DUPLICATE", { duplicated: true }, "Proyek sudah dipulihkan (idempoten)");
+    const d = a.docs.find(function (x) { return x.project_id === projectId; });
+    if (!d) return resp(false, "NOT_FOUND", null, "Proyek tidak ditemukan");
+    if (String(d.status).toUpperCase() !== "CANCELLED") return resp(false, "INVALID_STATUS", null, "Hanya CANCELLED yang dapat dipulihkan");
+    localAppendAudit(a, projectId, "restoreProject", d.status, "DRAFT", "Dipulihkan ke DRAFT", idKey);
+    d.previous_status = d.status; d.status = "DRAFT"; d.cancel_reason = ""; d.updated_at = new Date().toISOString();
+    localSaveArchive(a);
+    return resp(true, "OK", { status: "DRAFT" }, "Proyek dipulihkan");
+  }
+
+  /* ---------- Load/save/validasi pengaturan White-Label ---------- */
+  const SETTING_COLOR_KEYS = ["color_primary", "color_accent", "color_danger", "color_surface_bg", "color_card_bg", "color_border"];
+  const LS_SETTINGS_KEY = C.LS_PREFIX + "settings:v2";
+
+  function validateColorHex(v) { return typeof v === "string" && /^#[0-9A-Fa-f]{6}$/.test(v); }
+
+  function validateSettingsMap(m) {
+    if (!m || typeof m !== "object" || Array.isArray(m)) return { ok: false, message: "Bukan objek pengaturan yang valid" };
+    for (let i = 0; i < SETTING_COLOR_KEYS.length; i++) {
+      const k = SETTING_COLOR_KEYS[i];
+      if (m[k] !== undefined && m[k] !== "" && !validateColorHex(m[k])) {
+        return { ok: false, message: "Format warna salah untuk " + k + " (harus #RRGGBB)" };
+      }
+    }
+    return { ok: true };
+  }
+
+  function loadSettingsLocal() {
+    try {
+      const raw = lsGet(LS_SETTINGS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      const map = parsed && parsed.map ? parsed.map : parsed;
+      const v = validateSettingsMap(map);
+      if (!v.ok) return null;
+      return map;
+    } catch (e) { return null; }
+  }
+
+  function saveSettingsLocal(map) {
+    const v = validateSettingsMap(map);
+    if (!v.ok) return resp(false, "INVALID_SETTINGS", null, v.message);
+    const okSave = lsSet(LS_SETTINGS_KEY, JSON.stringify({ updated_at: serverTime(), map: map }));
+    if (!okSave) return resp(false, "STORAGE_FULL", null, "Gagal menyimpan pengaturan (penyimpanan penuh)");
+    return resp(true, "OK", map, "Pengaturan tersimpan");
+  }
+
   /* ---------- API publik ---------- */
   function call(action, payload) {
     const mode = detectMode();
@@ -299,7 +459,14 @@
         clearFieldSimulation: "clearFieldSimulation",
         importMasterFromExcel: "importMasterFromExcel",
         updateAntreanStatus: "updateAntreanStatus",
-        saveAppSettings: "saveAppSettings"
+        saveAppSettings: "saveAppSettings",
+        saveProjectDraft: "saveProjectDraft",
+        listProjects: "listProjects",
+        getProjectSnapshot: "getProjectSnapshot",
+        uploadProjectPdf: "uploadProjectPdf",
+        approveProject: "approveProject",
+        cancelProject: "cancelProject",
+        restoreProject: "restoreProject"
       }[action];
       if (!fnName) return Promise.resolve(resp(false, "UNKNOWN_ACTION", null, "Aksi tidak dikenal"));
       return gasRun(fnName)(payload);
@@ -322,6 +489,13 @@
       case "importMasterFromExcel": return Promise.resolve(localImportMasterFromExcel(payload));
       case "updateAntreanStatus": return Promise.resolve(localUpdateAntreanStatus(payload));
       case "saveAppSettings": return Promise.resolve(localSaveAppSettings(payload));
+      case "saveProjectDraft": return Promise.resolve(localSaveProjectDraft(payload));
+      case "listProjects": return Promise.resolve(localListProjects(payload));
+      case "getProjectSnapshot": return Promise.resolve(localGetProjectSnapshot(payload));
+      case "uploadProjectPdf": return Promise.resolve(localUploadProjectPdf(payload));
+      case "approveProject": return Promise.resolve(localApproveProject(payload));
+      case "cancelProject": return Promise.resolve(localCancelProject(payload));
+      case "restoreProject": return Promise.resolve(localRestoreProject(payload));
       default: return Promise.resolve(resp(false, "UNKNOWN_ACTION", null, "Aksi tidak dikenal"));
     }
   }
@@ -340,7 +514,18 @@
     voidExpenseReceipt: function (payload) { return call("voidExpenseReceipt", payload); },
     importMasterFromExcel: function (payload) { return call("importMasterFromExcel", payload); },
     updateAntreanStatus: function (payload) { return call("updateAntreanStatus", payload); },
-    saveAppSettings: function (payload) { return call("saveAppSettings", payload); }
+    saveAppSettings: function (payload) { return call("saveAppSettings", payload); },
+    saveProjectDraft: function (payload) { return call("saveProjectDraft", payload); },
+    listProjects: function (payload) { return call("listProjects", payload || {}); },
+    getProjectSnapshot: function (payload) { return call("getProjectSnapshot", payload); },
+    uploadProjectPdf: function (payload) { return call("uploadProjectPdf", payload); },
+    approveProject: function (payload) { return call("approveProject", payload); },
+    cancelProject: function (payload) { return call("cancelProject", payload); },
+    restoreProject: function (payload) { return call("restoreProject", payload); },
+    loadSettingsLocal: loadSettingsLocal,
+    saveSettingsLocal: saveSettingsLocal,
+    validateSettingsMap: validateSettingsMap,
+    validateColorHex: validateColorHex
   };
 
   global.StorageAdapter = StorageAdapter;

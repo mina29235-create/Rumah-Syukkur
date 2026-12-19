@@ -173,6 +173,22 @@
     return Math.ceil(parseIndoNumber(n, 0));
   }
 
+  /** Bulatkan ke atas ke kelipatan tertentu (mis. 1000 = pembulatan ribuan). */
+  function roundUpTo(n, increment) {
+    const inc = parseIndoNumber(increment, 0);
+    const v = parseIndoNumber(n, 0);
+    if (!(inc > 0)) return v;
+    return Math.ceil(v / inc) * inc;
+  }
+
+  /** Bulatkan ke kelipatan terdekat. */
+  function roundToIncrement(n, increment) {
+    const inc = parseIndoNumber(increment, 0);
+    const v = parseIndoNumber(n, 0);
+    if (!(inc > 0)) return v;
+    return Math.round(v / inc) * inc;
+  }
+
   /** Konversi nilai boolean dari berbagai representasi (sheet/form). */
   function toBool(v) {
     if (v === true || v === 1 || v === "1" || v === "true" || v === "TRUE" || v === "True" || v === "Ya" || v === "ya") return true;
@@ -199,6 +215,8 @@
     clamp: clamp,
     sum: sum,
     ceilTo: ceilTo,
+    roundUpTo: roundUpTo,
+    roundToIncrement: roundToIncrement,
     toBool: toBool,
     isActive: isActive
   };

@@ -11,6 +11,9 @@
   .app-shell,
   .nav-rail,
   .topbar,
+  .dock-wrap,
+  .dock,
+  .capsule,
   .tabbar,
   main.container,
   .toast-wrap,
@@ -34,6 +37,23 @@
 
   body {
     background: #ffffff !important;
+    color: #1c1c1c !important;
+  }
+
+  /* Kunci hasil cetak: putih + teks gelap di tema apa pun */
+  #print-root {
+    background: #ffffff !important;
+  }
+  #print-root h1, #print-root h2, #print-root h3,
+  #print-root p, #print-root td, #print-root th {
+    color: #1c1c1c !important;
+  }
+  #print-root th {
+    background: #0B1F4D !important;
+    color: #ffffff !important;
+  }
+  #print-root .total-row td {
+    background: #f4efdd !important;
     color: #1c1c1c !important;
   }
 

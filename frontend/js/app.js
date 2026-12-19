@@ -31,12 +31,19 @@
       activeTab: "tab-petak",
       activeSubtab: "ringkasan",
       focusLayer: "Semua",
-      activeLantai: 1
+      activeLantai: 1,
+      bdSubtab: "ahsp",
+      arsipSubtab: "draft",
+      praMode: "split"
     },
     mode: "local",
     freezeHistory: [],
     field: { schedule: null, rapSetting: null, progressLogs: [], notas: [] },
-    fieldLoaded: false
+    fieldLoaded: false,
+    archive: { items: [], loaded: false },
+    isDirty: false,
+    draftVersion: 0,
+    archiving: false
   };
 
   function el(id) { return document.getElementById(id); }
@@ -176,17 +183,35 @@
       renderSvgPanels();
     });
 
-    // Grid form -> live update
-    el("grid-form").addEventListener("input", function () {
+    // Grid form -> live update (debounce 200 ms + rebuild 3D)
+    const debouncedPraUpdate = A.debounce(function () {
       syncFormToProject();
       recompute();
+      rebuildPraDesain3D();
       scheduleAutosave();
+    }, 200);
+    el("grid-form").addEventListener("input", debouncedPraUpdate);
+    el("grid-form").addEventListener("change", debouncedPraUpdate);
+    el("in-sealer").addEventListener("click", function (e) {
+      const b = e.target.closest(".segmented__btn");
+      if (!b) return;
+      el("in-sealer").dataset.value = b.dataset.val;
+      Array.prototype.forEach.call(el("in-sealer").querySelectorAll(".segmented__btn"), function (x) { x.classList.toggle("active", x === b); });
+      debouncedPraUpdate();
     });
-    el("grid-form").addEventListener("change", function () {
-      syncFormToProject();
-      recompute();
-      scheduleAutosave();
+
+    // Pra-Desain: mode viewport, collapse, reset kamera, PDF, GIF
+    el("pra-mode").addEventListener("click", function (e) {
+      const b = e.target.closest(".pra-mode-btn");
+      if (!b) return;
+      state.ui.praMode = b.dataset.mode;
+      Array.prototype.forEach.call(el("pra-mode").querySelectorAll(".pra-mode-btn"), function (x) { x.classList.toggle("active", x === b); });
+      applyPraMode();
     });
+    el("pra-collapse").addEventListener("click", function () { el("pra-params").classList.toggle("collapsed"); });
+    el("pra-reset-cam").addEventListener("click", function () { TV.resetEmbeddedCamera(); });
+    el("pra-pdf").addEventListener("click", downloadPraPdf);
+    el("pra-gif").addEventListener("click", downloadPraGif);
     el("in-id-provinsi").addEventListener("change", function () {
       state.project.daftar.id_provinsi = el("in-id-provinsi").value;
       const p = S.PROVINSI_INDEX[el("in-id-provinsi").value];
@@ -249,18 +274,42 @@
 
     // Master & pengaturan (white-label + impor)
     el("btn-settings").addEventListener("click", function () { TE.openPanel(); });
-    el("btn-import-excel").addEventListener("click", function () { el("import-file").click(); });
+    el("btn-import-excel").addEventListener("click", function () { el("alat-dropdown").classList.remove("open"); el("import-file").click(); });
     el("import-file").addEventListener("change", function () { XI.openImport(el("import-file")); });
-    el("btn-brand").addEventListener("click", function () { XI.openBrandSwitcher(); });
-    el("btn-antrean").addEventListener("click", function () { XI.openAntrean(); });
+    el("btn-brand").addEventListener("click", function () { el("alat-dropdown").classList.remove("open"); XI.openBrandSwitcher(); });
+    el("btn-antrean").addEventListener("click", function () { showTab("tab-kasbon"); });
 
-    // Topbar (pita status)
-    el("nav-toggle").addEventListener("click", function () { el("app-shell").classList.toggle("nav-collapsed"); });
-    el("btn-export-toggle").addEventListener("click", function (e) { e.stopPropagation(); el("export-dropdown").classList.toggle("open"); });
-    document.addEventListener("click", function () { const d = el("export-dropdown"); if (d) d.classList.remove("open"); });
-    el("btn-export-excel-top").addEventListener("click", function () { el("export-dropdown").classList.remove("open"); exportExcel(); });
-    el("btn-print-top").addEventListener("click", async function () { el("export-dropdown").classList.remove("open"); await ensureFieldLoaded(); PP.open(state.project, state.summary, state.field); });
+    // Pita atas: dropdown Alat & aksi
+    el("btn-alat-toggle").addEventListener("click", function (e) { e.stopPropagation(); el("alat-dropdown").classList.toggle("open"); });
+    document.addEventListener("click", function () { const d = el("alat-dropdown"); if (d) d.classList.remove("open"); });
+    el("btn-export-excel-top").addEventListener("click", function () { el("alat-dropdown").classList.remove("open"); exportExcel(); });
+    el("btn-print-top").addEventListener("click", async function () { el("alat-dropdown").classList.remove("open"); await ensureFieldLoaded(); PP.open(state.project, state.summary, state.field); });
     el("btn-freeze-top").addEventListener("click", openFreezeModal);
+    el("btn-archive-save").addEventListener("click", archiveSaveDraft);
+
+    // Basis Data (baca saja)
+    el("btn-tinjau-antrean").addEventListener("click", function () { XI.openAntrean(); });
+    el("btn-impor-basis").addEventListener("click", function () { el("import-file").click(); });
+    el("bd-search").addEventListener("input", function () { renderBasisData(); });
+    el("bd-kategori").addEventListener("change", function () { renderBasisData(); });
+    el("bd-subtabs").addEventListener("click", function (e) {
+      const b = e.target.closest(".subtab");
+      if (!b) return;
+      state.ui.bdSubtab = b.dataset.bd;
+      Array.prototype.forEach.call(el("bd-subtabs").querySelectorAll(".subtab"), function (x) { x.classList.toggle("active", x === b); });
+      renderBasisData();
+    });
+    el("arsip-subtabs").addEventListener("click", function (e) {
+      const b = e.target.closest(".subtab");
+      if (!b) return;
+      state.ui.arsipSubtab = b.dataset.arsip;
+      Array.prototype.forEach.call(el("arsip-subtabs").querySelectorAll(".subtab"), function (x) { x.classList.toggle("active", x === b); });
+      renderArsipSubtab();
+    });
+    el("arsip-subtab-body").addEventListener("click", function (e) {
+      const b = e.target.closest("[data-ar]");
+      if (b) handleArAction(b.dataset.ar, b.dataset.arId);
+    });
 
     // BoM subtabs
     el("bom-subtabs").addEventListener("click", function (e) {
@@ -308,11 +357,14 @@
     Array.prototype.forEach.call(document.querySelectorAll(".tab-panel"), function (p) {
       p.classList.toggle("hidden", p.id !== id);
     });
-    if (id === "tab-petak") renderSvgPanels();
+    if (id === "tab-petak") { renderSvgPanels(); mountPraDesain(); }
+    else { try { TV.disposeEmbedded(); } catch (e) { /* abaikan */ } }
     if (id === "tab-ruang") renderRuangan();
     if (id === "tab-rekap") renderRekap();
     if (id === "tab-progres") openProgresTab();
     if (id === "tab-kasbon") openNotaTab();
+    if (id === "tab-arsip") renderArsip();
+    if (id === "tab-basis-data") renderBasisData();
     renderTopbar();
   }
 
@@ -332,7 +384,7 @@
     g.warna_eksterior = el("in-warna-ext").value;
     g.kelas_cat_eksterior = el("in-kelas-ext").value;
     g.lapis_cat = A.parseIndoNumber(el("in-lapis-cat").value, g.lapis_cat);
-    g.sealer_aktif = el("in-sealer").value === "1";
+    g.sealer_aktif = el("in-sealer").dataset.value === "1";
   }
 
   function syncProjectToForm() {
@@ -350,7 +402,10 @@
     el("in-warna-ext").value = g.warna_eksterior;
     el("in-kelas-ext").value = g.kelas_cat_eksterior;
     el("in-lapis-cat").value = g.lapis_cat;
-    el("in-sealer").value = g.sealer_aktif ? "1" : "0";
+    el("in-sealer").dataset.value = g.sealer_aktif ? "1" : "0";
+    Array.prototype.forEach.call(el("in-sealer").querySelectorAll(".segmented__btn"), function (x) {
+      x.classList.toggle("active", x.dataset.val === (g.sealer_aktif ? "1" : "0"));
+    });
     el("mode-banding").value = state.project.modeBanding || "Lengkap dengan Ornamen";
     el("in-id-provinsi").value = (state.project.daftar || {}).id_provinsi || "35";
   }
@@ -399,6 +454,83 @@
     const opts = { focus: state.ui.focusLayer };
     el("svg-gridas").innerHTML = SV.renderGridAs(state.project, state.summary.geometry, opts);
     el("svg-potongan").innerHTML = SV.renderPotongan(state.project, state.summary.geometry, opts);
+  }
+
+  /* ================= Pra-Desain: Live Preview Studio ================= */
+  function applyPraMode() {
+    const vp = el("pra-viewport");
+    if (!vp) return;
+    vp.className = "pra-studio__viewport mode-" + state.ui.praMode;
+  }
+
+  async function rebuildPraDesain3D() {
+    const container = el("pra-3d");
+    if (!container) return;
+    if (state.ui.activeTab !== "tab-petak") return;
+    const mode = state.ui.praMode;
+    if (mode === "denah" || mode === "potongan") return;
+    await TV.mountEmbedded(container, state.project, state.summary, "massa");
+  }
+
+  function mountPraDesain() {
+    renderSvgPanels();
+    applyPraMode();
+    rebuildPraDesain3D();
+  }
+
+  function downloadBlob(bytes, filename, mime) {
+    const blob = (bytes instanceof Blob) ? bytes : new Blob([bytes], { type: mime || "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
+  }
+
+  function loadImage(dataUrl) {
+    return new Promise(function (resolve, reject) {
+      const img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error("gagal memuat gambar")); };
+      img.src = dataUrl;
+    });
+  }
+
+  function downloadPraPdf() {
+    const img3d = TV.captureEmbeddedFrame();
+    PP.printPraDesain(state.project, state.summary, img3d);
+  }
+
+  async function downloadPraGif() {
+    if (!TV.embeddedIsReady()) { toast("Pratinjau 3D belum siap", "error"); return; }
+    const btn = el("pra-gif");
+    if (btn) { btn.disabled = true; btn.textContent = "Membuat GIF… 0%"; }
+    try {
+      const frames = [];
+      const total = 24;
+      const step = (Math.PI * 2) / total;
+      TV.resetEmbeddedCamera();
+      for (let i = 0; i < total; i++) {
+        if (i > 0) TV.rotateEmbeddedCamera(step);
+        const dataUrl = TV.captureEmbeddedFrame();
+        if (!dataUrl) throw new Error("gagal menangkap frame 3D");
+        const img = await loadImage(dataUrl);
+        const canvas = document.createElement("canvas");
+        canvas.width = 640; canvas.height = 400;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, 640, 400);
+        const id = ctx.getImageData(0, 0, 640, 400);
+        frames.push({ data: id.data, width: 640, height: 400, delayMs: 80 });
+        if (btn) btn.textContent = "Membuat GIF… " + Math.round(((i + 1) / total) * 100) + "%";
+      }
+      const gifBytes = global.GifEncoder.encode(frames, 640, 400);
+      downloadBlob(gifBytes, "pra-desain.gif", "image/gif");
+      toast("GIF berhasil dibuat", "success");
+    } catch (e) {
+      toast("Gagal menyandikan GIF: " + (e && e.message ? e.message : e), "error");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Unduh GIF"; }
+    }
   }
 
   /* ================= Ruangan ================= */
@@ -859,6 +991,7 @@
   let autosaveTimer = null;
   function scheduleAutosave() {
     if (!state.project) return;
+    state.isDirty = true;
     if (state.project.daftar.status_proyek === "Freeze") return;
     clearTimeout(autosaveTimer);
     autosaveTimer = setTimeout(function () {
@@ -902,8 +1035,6 @@
       badgeEl.textContent = isFreeze ? ("FREEZE " + (daftar.snapshot_aktif_id || "v1")) : "DRAFT";
       badgeEl.className = "badge " + (isFreeze ? "freeze" : "draft");
     }
-    const regionEl = el("nav-region-info");
-    if (regionEl) regionEl.textContent = "Wilayah: " + (daftar.provinsi || "—");
     const m = el("topbar-metrics");
     if (!m) return;
     const tab = state.ui.activeTab;
@@ -923,6 +1054,390 @@
         metricHtml("As", num(s.geometry.panjangAsL1, 1) + " m'") +
         metricHtml("Total", rp(s.grandTotal)) +
         metricHtml("Biaya/m²", rp(s.hargaPerM2));
+    }
+  }
+
+  /* ================= Tab Basis Data (baca saja) ================= */
+  function masterRows() {
+    return (state.master || {});
+  }
+
+  function renderBasisData() {
+    const m = masterRows();
+    const sub = state.ui.bdSubtab || "ahsp";
+    const q = (el("bd-search").value || "").trim().toLowerCase();
+
+    // isi filter kategori sesuai sub-tab
+    const sel = el("bd-kategori");
+    let rows = [];
+    let columns = [];
+    let kategoriSet = [];
+
+    if (sub === "ahsp") {
+      rows = m.DB_AHSP || [];
+      columns = ["kode_ahsp", "tahap", "nama_pekerjaan_awam", "satuan_pekerjaan", "kode_item_bahan", "koefisien"];
+      kategoriSet = [];
+    } else if (sub === "harga") {
+      rows = m.DB_Harga || [];
+      columns = ["kode_item", "kategori", "nama_bahan", "satuan_beli", "kapasitas_konversi", "harga_satuan"];
+      kategoriSet = Array.from(new Set(rows.map(function (r) { return r.kategori; }))).sort();
+    } else if (sub === "merek") {
+      rows = m.Katalog_Merek || [];
+      columns = ["kode_item_induk", "nama_bahan", "merk", "tipe_seri", "harga_satuan_rp", "kelas"];
+      kategoriSet = Array.from(new Set(rows.map(function (r) { return r.kelas; }))).sort();
+    } else {
+      rows = m.Master_Provinsi || [];
+      columns = ["id_provinsi", "provinsi", "pulau", "ikk_bps_2026", "faktor_vs_jatim"];
+      kategoriSet = Array.from(new Set(rows.map(function (r) { return r.pulau; }))).sort();
+    }
+
+    sel.innerHTML = '<option value="">Semua</option>' + kategoriSet.map(function (k) { return '<option value="' + esc(k) + '">' + esc(k) + '</option>'; }).join("");
+    const kat = (el("bd-kategori").value || "");
+    const katKey = sub === "harga" ? "kategori" : (sub === "merek" ? "kelas" : (sub === "provinsi" ? "pulau" : null));
+
+    const filtered = rows.filter(function (r) {
+      if (kat && katKey && String(r[katKey]) !== kat) return false;
+      if (!q) return true;
+      return columns.some(function (c) { return String(r[c] || "").toLowerCase().indexOf(q) !== -1; });
+    });
+
+    const numCols = { koefisien: 1, harga_satuan: 1, harga_satuan_rp: 1, kapasitas_konversi: 1, ikk_bps_2026: 1, faktor_vs_jatim: 1 };
+
+    if (!filtered.length) {
+      el("bd-table").innerHTML = '<p class="text-muted">Tidak ada data yang cocok.</p>';
+      return;
+    }
+    const limit = 200;
+    const shown = filtered.slice(0, limit);
+    let html = '<table class="data"><thead><tr>' + columns.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join("") + '</tr></thead><tbody>';
+    shown.forEach(function (r) {
+      html += '<tr>' + columns.map(function (c) {
+        const v = r[c];
+        if (numCols[c]) return '<td class="num">' + num(v, c === "faktor_vs_jatim" ? 4 : 2) + '</td>';
+        return '<td>' + esc(v === undefined || v === null ? "" : v) + '</td>';
+      }).join("") + '</tr>';
+    });
+    html += '</tbody></table>';
+    if (filtered.length > limit) html += '<p class="fs-small text-muted mt-1">Menampilkan ' + limit + ' dari ' + filtered.length + ' baris.</p>';
+    el("bd-table").innerHTML = html;
+  }
+
+  /* ================= Tab Arsip Proyek ================= */
+  function buildArchiveSnapshot() {
+    const m = state.master || {};
+    return {
+      project: state.project,
+      summary: state.summary,
+      master: {
+        DB_Harga: m.DB_Harga || S.DB_HARGA,
+        DB_AHSP: m.DB_AHSP || S.DB_AHSP,
+        Master_Provinsi: m.Master_Provinsi || S.MASTER_PROVINSI,
+        Katalog_Merek: m.Katalog_Merek || S.KATALOG_MEREK,
+        Katalog_Varian: m.Katalog_Varian || S.KATALOG_VARIAN,
+        Katalog_Ornamen: m.Katalog_Ornamen || S.KATALOG_ORNAMEN
+      },
+      field: state.field,
+      saved_at: new Date().toISOString()
+    };
+  }
+
+  function archiveProjectId() { return (state.project.daftar || {}).id_proyek || S.DEFAULT_ID_PROYEK; }
+
+  async function ensureArchiveLoaded(force) {
+    if (state.archive.loaded && !force) return;
+    const res = await ST.listProjects({});
+    state.archive.items = (res && res.ok && res.data && res.data.items) || [];
+    state.archive.loaded = true;
+  }
+
+  async function renderArsip() {
+    const body = el("arsip-subtab-body");
+    if (!body) return;
+    body.innerHTML = '<p class="text-muted">Memuat arsip…</p>';
+    await ensureArchiveLoaded(true);
+    renderArsipSubtab();
+  }
+
+  function renderArsipSubtab() {
+    const body = el("arsip-subtab-body");
+    if (!body) return;
+    const sub = state.ui.arsipSubtab || "draft";
+    if (sub === "draft") renderArsipDraft(body);
+    else if (sub === "laporan") renderArsipLaporan(body);
+    else renderArsipCancel(body);
+  }
+
+  function pdfStatusBadge(pdfStatus) {
+    if (pdfStatus === "READY") return '<span class="badge live">READY</span>';
+    if (pdfStatus === "FAILED") return '<span class="badge freeze">FAILED</span>';
+    return '<span class="badge">PENDING</span>';
+  }
+
+  function arBtns(sub, item) {
+    const id = esc(item.project_id);
+    if (sub === "draft") {
+      let h = '<button class="btn btn--sm" data-ar="edit" data-ar-id="' + id + '">Edit</button>' +
+        '<button class="btn btn--sm" data-ar="pdf" data-ar-id="' + id + '">Unduh PDF</button>' +
+        '<button class="btn btn--sm btn--primary" data-ar="approve" data-ar-id="' + id + '">Setujui</button>' +
+        '<button class="btn btn--sm btn--danger" data-ar="cancel" data-ar-id="' + id + '">Hapus</button>';
+      if (item.pdf_status === "FAILED") h += '<button class="btn btn--sm" data-ar="regen" data-ar-id="' + id + '">Buat Ulang PDF</button>';
+      return h;
+    }
+    if (sub === "laporan") {
+      let h = '<button class="btn btn--sm" data-ar="pdf" data-ar-id="' + id + '">Unduh PDF Final</button>' +
+        '<button class="btn btn--sm" data-ar="continue" data-ar-id="' + id + '">Lanjut Kontrol</button>' +
+        '<button class="btn btn--sm" data-ar="revision" data-ar-id="' + id + '">Buat Revisi</button>' +
+        '<button class="btn btn--sm btn--danger" data-ar="cancel" data-ar-id="' + id + '">Batalkan</button>';
+      if (item.pdf_status === "FAILED") h += '<button class="btn btn--sm" data-ar="regen" data-ar-id="' + id + '">Buat Ulang PDF</button>';
+      return h;
+    }
+    return '<button class="btn btn--sm" data-ar="viewpdf" data-ar-id="' + id + '">Lihat PDF</button>' +
+      '<button class="btn btn--sm btn--primary" data-ar="restore" data-ar-id="' + id + '">Pulihkan ke Draft</button>';
+  }
+
+  function arSearchRow(item) {
+    return ' data-name="' + esc(String(item.nama_proyek || "").toLowerCase()) + '" data-kode="' + esc(String(item.kode_proyek || "").toLowerCase()) + '"';
+  }
+
+  function renderArsipDraft(body) {
+    const items = state.archive.items.filter(function (i) { return String(i.status).toUpperCase() === "DRAFT"; });
+    body.innerHTML = '<div class="field-row mb-1">' +
+      '<div class="field"><label>Pencarian</label><input type="text" id="ar-search" placeholder="Cari nama / kode…" /></div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Kode</th><th>Nama Proyek</th><th>Versi</th><th class="num">Total RAB</th><th>PDF</th><th class="num">Diubah</th><th>Aksi</th></tr></thead><tbody>' +
+      (items.length ? items.map(function (item) {
+        return '<tr' + arSearchRow(item) + '><td class="num">' + esc(item.kode_proyek || item.project_id) + '</td><td>' + esc(item.nama_proyek) + '</td><td>' + esc(item.versi || ("v" + item.version_num)) + '</td><td class="num">' + rp(item.total_rab) + '</td><td>' + pdfStatusBadge(item.pdf_status) + '</td><td class="num fs-small">' + esc(String(item.updated_at || "").slice(0, 10)) + '</td><td>' + arBtns("draft", item) + '</td></tr>';
+      }).join("") : '<tr><td colspan="7" class="text-muted">Belum ada draft.</td></tr>') + '</tbody></table></div>';
+    wireArSearch(body);
+  }
+
+  function renderArsipLaporan(body) {
+    const items = state.archive.items.filter(function (i) { return String(i.status).toUpperCase() === "APPROVED"; });
+    body.innerHTML = '<div class="field-row mb-1">' +
+      '<div class="field"><label>Pencarian</label><input type="text" id="ar-search" placeholder="Cari nama / kode…" /></div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Kode</th><th>Nama Proyek</th><th>Versi</th><th class="num">Total RAB</th><th>PDF</th><th>Disetujui</th><th>Aksi</th></tr></thead><tbody>' +
+      (items.length ? items.map(function (item) {
+        return '<tr' + arSearchRow(item) + '><td class="num">' + esc(item.kode_proyek || item.project_id) + '</td><td>' + esc(item.nama_proyek) + '</td><td>' + esc(item.versi || ("v" + item.version_num)) + '</td><td class="num">' + rp(item.total_rab) + '</td><td>' + pdfStatusBadge(item.pdf_status) + '</td><td class="num fs-small">' + esc(String(item.approved_at || "").slice(0, 10)) + '</td><td>' + arBtns("laporan", item) + '</td></tr>';
+      }).join("") : '<tr><td colspan="7" class="text-muted">Belum ada laporan (APPROVED).</td></tr>') + '</tbody></table></div>';
+    wireArSearch(body);
+  }
+
+  function renderArsipCancel(body) {
+    const items = state.archive.items.filter(function (i) { return String(i.status).toUpperCase() === "CANCELLED"; });
+    body.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Kode</th><th>Nama Proyek</th><th>Alasan</th><th class="num">Total RAB</th><th>PDF</th><th>Aksi</th></tr></thead><tbody>' +
+      (items.length ? items.map(function (item) {
+        return '<tr' + arSearchRow(item) + '><td class="num">' + esc(item.kode_proyek || item.project_id) + '</td><td>' + esc(item.nama_proyek) + '</td><td>' + esc(item.cancel_reason || "-") + '</td><td class="num">' + rp(item.total_rab) + '</td><td>' + pdfStatusBadge(item.pdf_status) + '</td><td>' + arBtns("cancel", item) + '</td></tr>';
+      }).join("") : '<tr><td colspan="6" class="text-muted">Tidak ada proyek yang dibatalkan.</td></tr>') + '</tbody></table></div>';
+  }
+
+  function wireArSearch(body) {
+    const inp = body.querySelector("#ar-search");
+    if (inp) inp.addEventListener("input", function () {
+      const q = inp.value.trim().toLowerCase();
+      body.querySelectorAll("tr[data-name]").forEach(function (tr) {
+        const ok = !q || tr.dataset.name.indexOf(q) !== -1 || (tr.dataset.kode || "").indexOf(q) !== -1;
+        tr.style.display = ok ? "" : "none";
+      });
+    });
+  }
+
+  async function archiveLoadDoc(id) {
+    const res = await ST.getProjectSnapshot({ project_id: id });
+    if (!res || !res.ok || !res.data) return { doc: null, snap: null, err: (res && res.message) || "Gagal memuat snapshot" };
+    let snap = null;
+    try { snap = JSON.parse(res.data.snapshot_json); } catch (e) { snap = null; }
+    return { doc: res.data, snap: snap, err: null };
+  }
+
+  async function archiveEdit(item) {
+    if (state.isDirty) {
+      openModal("Pekerjaan Belum Disimpan",
+        '<p>Ada perubahan yang belum disimpan. Memuat draft lain akan menimpa pekerjaan aktif.</p>',
+        [
+          { label: "Batal", onClick: closeModal },
+          { label: "Buang Perubahan", class: "btn--danger", onClick: function () { closeModal(); archiveLoadIntoEditor(item.project_id); } }
+        ]);
+      return;
+    }
+    await archiveLoadIntoEditor(item.project_id);
+  }
+
+  async function archiveLoadIntoEditor(id) {
+    const r = await archiveLoadDoc(id);
+    if (r.err || !r.snap) { toast(r.err || "Snapshot kosong/rusak", "error"); return; }
+    // Pulihkan nilai pajak/overhead/pembulatan beku dari snapshot agar bukan memakai pengaturan global baru
+    if (r.snap.summary) {
+      const s = r.snap.summary;
+      if (s.ppnPersen !== undefined) S.SETTINGS_INDEX["ppn_rate_percent"] = String(s.ppnPersen);
+      if (s.overheadPersen !== undefined) S.SETTINGS_INDEX["overhead_percent"] = String(s.overheadPersen);
+      if (s.ppnAktif !== undefined) S.SETTINGS_INDEX["ppn_enabled"] = s.ppnAktif ? "true" : "false";
+      if (s.roundingRp !== undefined) S.SETTINGS_INDEX["rounding_rp"] = String(s.roundingRp);
+    }
+    state.project = normalizeProject(r.snap.project);
+    if (r.snap.field) state.field = r.snap.field;
+    state.draftVersion = parseInt(r.doc.version_num || "0", 10) || 0;
+    state.isDirty = false;
+    syncProjectToForm();
+    recompute();
+    showTab("tab-petak");
+    toast("Draft dimuat", "success");
+  }
+
+  async function archiveSaveDraft() {
+    if (state.archiving) return;
+    state.archiving = true;
+    const btn = el("btn-archive-save");
+    if (btn) btn.disabled = true;
+    try {
+      const snap = buildArchiveSnapshot();
+      const version = (state.draftVersion || 0) + 1;
+      const payload = {
+        project_id: archiveProjectId(),
+        kode_proyek: archiveProjectId(),
+        nama_proyek: (state.project.daftar || {}).nama_proyek || "",
+        versi: "v" + version,
+        provinsi_ikk: (state.project.daftar || {}).provinsi || "",
+        total_rab: state.summary.grandTotal,
+        luas_m2: state.summary.geometry.luasBangunan,
+        snapshot_json: JSON.stringify(snap),
+        version_num: version,
+        idempotency_key: A.generateUUID()
+      };
+      const res = await ST.saveProjectDraft(payload);
+      if (res && res.ok && res.code !== "DUPLICATE") {
+        state.draftVersion = version;
+        state.isDirty = false;
+        toast("Draft tersimpan (" + payload.versi + ")", "success");
+        await renderArsip();
+      } else if (res && res.code === "DUPLICATE") {
+        toast("Draft sudah tersimpan (idempoten)", "success");
+      } else if (res && res.code === "STALE_WRITE") {
+        toast("Bentrok versi: " + res.message, "error");
+        await renderArsip();
+      } else {
+        toast((res && res.message) || "Gagal menyimpan draft", "error");
+      }
+    } finally {
+      state.archiving = false;
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function archiveDownloadPdf(item) {
+    const r = await archiveLoadDoc(item.project_id);
+    if (r.err || !r.snap) { toast(r.err || "Snapshot kosong", "error"); return; }
+    r.snap._meta = { versi: item.versi, version_num: item.version_num, status: item.status };
+    try {
+      await PP.buildCompleteProjectPdf(r.snap, { mode: "download" });
+    } catch (e) { toast("Gagal membuat PDF: " + (e && e.message ? e.message : e), "error"); }
+  }
+
+  async function archiveUploadFinalPdf(item) {
+    const r = await archiveLoadDoc(item.project_id);
+    if (r.err || !r.snap) { toast(r.err || "Snapshot kosong", "error"); return; }
+    r.snap._meta = { versi: item.versi, version_num: item.version_num, status: item.status };
+    try {
+      const base64 = await PP.buildCompleteProjectPdf(r.snap, { mode: "base64" });
+      const up = await ST.uploadProjectPdf({ project_id: item.project_id, pdf_base64: base64, pdf_filename: sanitizePdfName(item.nama_proyek) + ".pdf", idempotency_key: A.generateUUID() });
+      if (up && up.ok) { toast("PDF final diunggah", "success"); await renderArsip(); }
+      else toast((up && up.message) || "Gagal mengunggah PDF", "error");
+    } catch (e) { toast("Gagal membuat PDF: " + (e && e.message ? e.message : e), "error"); }
+  }
+
+  function sanitizePdfName(name) {
+    return String(name || "proyek").replace(/[\\\/:\*\?"<>|]/g, "_").replace(/\s+/g, "_").slice(0, 80);
+  }
+
+  function archiveApprove(item) {
+    openModal("Setujui Proyek",
+      '<p>Total RAB: <strong class="num">' + rp(item.total_rab) + '</strong></p>' +
+      '<p class="fs-small text-muted">Proyek akan dikunci ke status APPROVED dan PDF final diunggah ke Drive.</p>' +
+      '<div class="field"><label>PIN Admin</label><input id="ar-pin" type="password" /></div>',
+      [
+        { label: "Batal", onClick: closeModal },
+        { label: "Setujui & Kunci", class: "btn--primary", onClick: async function () {
+          const pin = el("ar-pin").value;
+          if (!pin) { toast("PIN admin wajib diisi", "error"); return; }
+          closeModal();
+          const res = await ST.approveProject({ project_id: item.project_id, admin_pin: pin, idempotency_key: A.generateUUID() });
+          if (res && res.ok && res.code !== "DUPLICATE") {
+            toast("Proyek disetujui", "success");
+            await archiveUploadFinalPdf(item);
+            await renderArsip();
+          } else if (res && res.code === "DUPLICATE") toast("Sudah disetujui", "success");
+          else toast((res && res.message) || "Gagal menyetujui", "error");
+        } }
+      ]);
+  }
+
+  function archiveCancel(item) {
+    openModal("Batalkan Proyek",
+      '<p class="fs-small text-muted">Alasan pembatalan wajib diisi. Proyek dipindah ke Cancel Proyek (soft-delete).</p>' +
+      '<div class="field"><label>Alasan</label><input id="ar-reason" type="text" /></div>' +
+      '<div class="field"><label>PIN Admin</label><input id="ar-pin" type="password" /></div>',
+      [
+        { label: "Batal", onClick: closeModal },
+        { label: "Batalkan", class: "btn--danger", onClick: async function () {
+          const reason = el("ar-reason").value.trim();
+          const pin = el("ar-pin").value;
+          if (!reason) { toast("Alasan wajib diisi", "error"); return; }
+          if (!pin) { toast("PIN admin wajib diisi", "error"); return; }
+          closeModal();
+          const res = await ST.cancelProject({ project_id: item.project_id, cancel_reason: reason, admin_pin: pin, idempotency_key: A.generateUUID() });
+          if (res && res.ok && res.code !== "DUPLICATE") { toast("Proyek dibatalkan", "success"); await renderArsip(); }
+          else if (res && res.code === "DUPLICATE") toast("Sudah dibatalkan", "success");
+          else toast((res && res.message) || "Gagal membatalkan", "error");
+        } }
+      ]);
+  }
+
+  function archiveRestore(item) {
+    openModal("Pulihkan ke Draft",
+      '<div class="field"><label>PIN Admin</label><input id="ar-pin" type="password" /></div>',
+      [
+        { label: "Batal", onClick: closeModal },
+        { label: "Pulihkan", class: "btn--primary", onClick: async function () {
+          const pin = el("ar-pin").value;
+          if (!pin) { toast("PIN admin wajib diisi", "error"); return; }
+          closeModal();
+          const res = await ST.restoreProject({ project_id: item.project_id, admin_pin: pin, idempotency_key: A.generateUUID() });
+          if (res && res.ok && res.code !== "DUPLICATE") { toast("Proyek dipulihkan", "success"); await renderArsip(); }
+          else if (res && res.code === "DUPLICATE") toast("Sudah dipulihkan", "success");
+          else toast((res && res.message) || "Gagal memulihkan", "error");
+        } }
+      ]);
+  }
+
+  async function archiveCreateRevision(item) {
+    const r = await archiveLoadDoc(item.project_id);
+    if (r.err || !r.snap) { toast(r.err || "Snapshot kosong", "error"); return; }
+    const newId = "PRJ-" + Date.now().toString(36).toUpperCase();
+    const newVer = (parseInt(item.version_num || "0", 10) || 0) + 1;
+    const payload = {
+      project_id: newId, kode_proyek: newId,
+      nama_proyek: (item.nama_proyek || "") + " (Revisi)",
+      versi: "v" + newVer, provinsi_ikk: item.provinsi_ikk || "",
+      total_rab: item.total_rab, luas_m2: item.luas_m2,
+      snapshot_json: JSON.stringify(r.snap),
+      version_num: 1, idempotency_key: A.generateUUID()
+    };
+    const r2 = await ST.saveProjectDraft(payload);
+    if (r2 && r2.ok) { toast("Revisi dibuat sebagai DRAFT baru", "success"); await renderArsip(); }
+    else toast((r2 && r2.message) || "Gagal membuat revisi", "error");
+  }
+
+  async function handleArAction(action, id) {
+    const item = state.archive.items.find(function (x) { return x.project_id === id; });
+    if (!item && action !== "continue") { toast("Proyek tidak ditemukan", "error"); return; }
+    switch (action) {
+      case "edit": await archiveEdit(item); break;
+      case "pdf": await archiveDownloadPdf(item); break;
+      case "approve": archiveApprove(item); break;
+      case "cancel": archiveCancel(item); break;
+      case "restore": archiveRestore(item); break;
+      case "revision": await archiveCreateRevision(item); break;
+      case "regen": await archiveUploadFinalPdf(item); break;
+      case "viewpdf": await archiveDownloadPdf(item); break;
+      case "continue": showTab("tab-progres"); break;
     }
   }
 

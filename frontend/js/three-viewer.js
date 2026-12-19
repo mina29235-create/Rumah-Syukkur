@@ -685,12 +685,127 @@
     return dataUrl;
   }
 
+  /* ================= 3D tertanam (Live Preview Studio) ================= */
+  const embedded = {
+    renderer: null, scene: null, camera: null, controls: null,
+    container: null, canvas: null, resizeObserver: null,
+    project: null, summary: null, mode: "massa"
+  };
+
+  function resizeEmbedded() {
+    if (!embedded.renderer || !embedded.container) return;
+    const w = embedded.container.clientWidth || 1;
+    const h = embedded.container.clientHeight || 1;
+    if (embedded.camera) { embedded.camera.aspect = w / h; embedded.camera.updateProjectionMatrix(); }
+    embedded.renderer.setSize(w, h);
+  }
+
+  function disposeEmbedded() {
+    if (embedded.resizeObserver) { embedded.resizeObserver.disconnect(); embedded.resizeObserver = null; }
+    if (embedded.controls) { try { embedded.controls.dispose(); } catch (e) { /* abaikan */ } embedded.controls = null; }
+    if (embedded.scene) {
+      embedded.scene.traverse(function (o) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) { if (Array.isArray(o.material)) o.material.forEach(function (m) { m.dispose(); }); else o.material.dispose(); }
+      });
+      embedded.scene = null;
+    }
+    if (embedded.renderer) {
+      if (embedded.canvas && embedded.canvas.parentNode) embedded.canvas.parentNode.removeChild(embedded.canvas);
+      try { embedded.renderer.dispose(); } catch (e) { /* abaikan */ }
+      embedded.renderer = null;
+    }
+    embedded.canvas = null;
+    embedded.container = null;
+  }
+
+  async function mountEmbedded(container, project, summary, mode) {
+    if (!container) return null;
+    try { await ensureThree(); if (!webglSupported()) return null; }
+    catch (e) { return null; }
+    disposeEmbedded();
+    embedded.mode = mode || "massa";
+    embedded.project = project;
+    embedded.summary = summary;
+    embedded.container = container;
+    embedded.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+    embedded.renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
+    embedded.renderer.setClearColor(themeClearColor(), 1);
+    embedded.canvas = embedded.renderer.domElement;
+    container.appendChild(embedded.canvas);
+    embedded.scene = new THREE.Scene();
+    setupLights(embedded.scene);
+    if (embedded.mode === "detail") buildDetail(embedded.scene, project, summary);
+    else buildMassa(embedded.scene, project, summary);
+    embedded.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+    embedded.camera.position.copy(presetPosition("Isometrik"));
+    embedded.camera.lookAt(cameraTarget());
+    embedded.controls = new THREE.OrbitControls(embedded.camera, embedded.canvas);
+    embedded.controls.enableDamping = false;
+    embedded.controls.target.copy(cameraTarget());
+    embedded.controls.addEventListener("change", function () {
+      if (embedded.renderer && embedded.scene && embedded.camera) embedded.renderer.render(embedded.scene, embedded.camera);
+    });
+    embedded.controls.update();
+    resizeEmbedded();
+    embedded.resizeObserver = new ResizeObserver(function () {
+      resizeEmbedded();
+      if (embedded.renderer && embedded.scene && embedded.camera) embedded.renderer.render(embedded.scene, embedded.camera);
+    });
+    embedded.resizeObserver.observe(container);
+    embedded.renderer.render(embedded.scene, embedded.camera);
+    return {
+      resetCamera: resetEmbeddedCamera,
+      dispose: disposeEmbedded,
+      requestRender: function () { if (embedded.renderer && embedded.scene && embedded.camera) embedded.renderer.render(embedded.scene, embedded.camera); }
+    };
+  }
+
+  function resetEmbeddedCamera() {
+    if (!embedded.camera || !embedded.controls) return;
+    embedded.camera.position.copy(presetPosition("Isometrik"));
+    embedded.camera.lookAt(cameraTarget());
+    embedded.controls.target.copy(cameraTarget());
+    embedded.controls.update();
+    if (embedded.renderer) embedded.renderer.render(embedded.scene, embedded.camera);
+  }
+
+  function rotateEmbeddedCamera(stepRad) {
+    if (!embedded.camera || !embedded.controls) return;
+    const center = cameraTarget();
+    const dx = embedded.camera.position.x - center.x;
+    const dz = embedded.camera.position.z - center.z;
+    const radius = Math.sqrt(dx * dx + dz * dz) || 1;
+    const angle = Math.atan2(dx, dz) + stepRad;
+    embedded.camera.position.x = center.x + radius * Math.sin(angle);
+    embedded.camera.position.z = center.z + radius * Math.cos(angle);
+    embedded.camera.lookAt(center);
+    embedded.controls.target.copy(center);
+    embedded.controls.update();
+    if (embedded.renderer) embedded.renderer.render(embedded.scene, embedded.camera);
+  }
+
+  function captureEmbeddedFrame() {
+    if (!embedded.renderer || !embedded.scene || !embedded.camera) return null;
+    embedded.renderer.render(embedded.scene, embedded.camera);
+    try { return embedded.renderer.domElement.toDataURL("image/png"); }
+    catch (e) { return null; }
+  }
+
+  function embeddedIsReady() { return !!(embedded.renderer && embedded.scene && embedded.camera); }
+
   const ThreeViewer = {
     open: open,
     close: closeViewer,
     dispose: dispose,
     requestRender: requestRender,
     capture: capture,
+    mountEmbedded: mountEmbedded,
+    disposeEmbedded: disposeEmbedded,
+    resetEmbeddedCamera: resetEmbeddedCamera,
+    rotateEmbeddedCamera: rotateEmbeddedCamera,
+    captureEmbeddedFrame: captureEmbeddedFrame,
+    embeddedIsReady: embeddedIsReady,
     isOpen: function () { return !!state.renderer && !!state.scene; },
     setOnDispose: function (cb) { state.onDisposeCb = cb; }
   };

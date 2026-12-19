@@ -321,6 +321,7 @@
     const ppnAktif = getSetting(project, "ppn_enabled", "true") === "true";
     const ppnPersen = A.parseIndoNumber(getSetting(project, "ppn_rate_percent", "11"), 11);
     const overheadPersen = A.parseIndoNumber(getSetting(project, "overhead_percent", "0"), 0);
+    const roundingRp = A.parseIndoNumber(getSetting(project, "rounding_rp", "0"), 0);
 
     const modeBanding = project.modeBanding || "Lengkap dengan Ornamen";
     const withOrnamen = modeBanding === "Lengkap dengan Ornamen";
@@ -332,7 +333,8 @@
     const dasar = subtotalTahap18 + subtotalOrnamen + subtotalUtilitas;
     const overheadRp = dasar * (overheadPersen / 100);
     const ppnRp = ppnAktif ? (dasar + overheadRp) * (ppnPersen / 100) : 0;
-    const grandTotal = dasar + overheadRp + ppnRp;
+    // Pembulatan deterministik ke kelipatan tertentu (0 = tanpa pembulatan)
+    const grandTotal = A.roundUpTo(dasar + overheadRp + ppnRp, roundingRp);
 
     const guardrails = runGuardrails(project, geom);
 
@@ -349,6 +351,7 @@
       ppnAktif: ppnAktif,
       ppnPersen: ppnPersen,
       ppnRp: ppnRp,
+      roundingRp: roundingRp,
       grandTotal: grandTotal,
       guardrails: guardrails,
       modeBanding: modeBanding,

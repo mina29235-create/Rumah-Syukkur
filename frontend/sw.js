@@ -1,12 +1,12 @@
 /* ============================================================
- * sw.js — Service Worker (versi v4)
+ * sw.js — Service Worker (versi v8)
  * - Cache shell statis saat install
  * - Network-first untuk permintaan API (fetch POST / action=)
  * - Three.js/ExcelJS TIDAK di-cache (lazy-load saat dipakai)
  * ============================================================ */
 "use strict";
 
-const CACHE_NAME = "erabe-v4";
+const CACHE_NAME = "erabe-v8";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -19,6 +19,7 @@ const STATIC_ASSETS = [
   "./js/data-seed.js",
   "./js/region-pricing.js",
   "./js/theme-engine.js",
+  "./js/gif-encoder.js",
   "./js/storage.js",
   "./js/calc-engine.js",
   "./js/field-tracker.js",

@@ -165,6 +165,7 @@
     const tanggal = new Date().toISOString().slice(0, 10);
     const ppn = A.parseIndoNumber(summary.ppnPersen, 11) / 100;
     const overhead = A.parseIndoNumber(summary.overheadPersen, 0) / 100;
+    const roundRp = A.parseIndoNumber(summary.roundingRp, 0);
 
     ws.mergeCells("A1:E1");
     const t = ws.getCell("A1"); t.value = "01 — Ringkasan RAB"; styleTitle(t);
@@ -218,7 +219,11 @@
     ws.getCell(r, 2).numFmt = rpFmt(); r++;
 
     ws.getCell(r, 1).value = "Grand Total";
-    ws.getCell(r, 2).value = { formula: 'B17+B15+B16+B18+B19', result: summary.grandTotal };
+    const totalExpr = 'B17+B15+B16+B18+B19';
+    ws.getCell(r, 2).value = {
+      formula: roundRp > 0 ? ('ROUNDUP((' + totalExpr + ')/' + roundRp + ',0)*' + roundRp) : totalExpr,
+      result: summary.grandTotal
+    };
     ws.getCell(r, 2).numFmt = rpFmt();
     styleTotal(ws.getCell(r, 1)); styleTotal(ws.getCell(r, 2));
 

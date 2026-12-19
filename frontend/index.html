@@ -14,145 +14,162 @@
   <link rel="stylesheet" href="./assets/print.css" />
 </head>
 <body>
-  <div class="app-shell" id="app-shell">
-    <!-- Rel Navigasi Kiri -->
-    <aside class="nav-rail" id="nav-rail">
-      <div class="nav-rail__brand">
-        <div class="app-header__logo" id="app-logo">RAB</div>
-        <div class="nav-rail__brand-text">
-          <div class="app-header__title" id="app-title">Kalkulator RAB &amp; Kontrol Proyek</div>
-          <div class="app-header__sub" id="app-subtitle">Web App Internal Konstruksi</div>
+  <header class="topbar">
+    <div class="topbar__brand">
+      <div class="app-header__logo" id="app-logo">RAB</div>
+      <div class="topbar__brand-text">
+        <div class="app-header__title" id="app-title">Kalkulator RAB &amp; Kontrol Proyek</div>
+        <div class="app-header__sub" id="app-subtitle">Web App Internal Konstruksi</div>
+      </div>
+    </div>
+    <div class="topbar__project">
+      <span class="topbar__project-name" id="topbar-project-name">Proyek</span>
+      <span class="badge draft" id="topbar-status-badge">DRAFT</span>
+    </div>
+    <div class="topbar__province">
+      <label class="topbar__label" for="in-id-provinsi">Provinsi</label>
+      <select id="in-id-provinsi" class="topbar__select"></select>
+    </div>
+    <div class="topbar__metrics" id="topbar-metrics"></div>
+    <div class="topbar__actions">
+      <div class="dropdown" id="alat-dropdown">
+        <button class="btn btn--sm" id="btn-alat-toggle">Alat
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="dropdown__menu">
+          <button class="dropdown__item" id="btn-import-excel">Impor Excel</button>
+          <button class="dropdown__item" id="btn-brand">Pengalih Merek</button>
+          <button class="dropdown__item" id="btn-export-excel-top">Ekspor Excel (.xlsx)</button>
+          <button class="dropdown__item" id="btn-print-top">Cetak PDF</button>
         </div>
       </div>
-      <nav class="tabbar" aria-label="Navigasi utama">
-        <div class="tabbar__inner" id="tabbar-inner">
-          <button class="tab-btn active" data-tab="tab-petak"><span class="tab-num">01</span><span class="tab-label">Petak Awal</span></button>
-          <button class="tab-btn" data-tab="tab-ruang"><span class="tab-num">02</span><span class="tab-label">Ruangan &amp; Cat</span></button>
-          <button class="tab-btn" data-tab="tab-rekap"><span class="tab-num">03</span><span class="tab-label">Rekap BoM</span></button>
-          <button class="tab-btn" data-tab="tab-progres"><span class="tab-num">04</span><span class="tab-label">Progres &amp; Kurva S</span></button>
-          <button class="tab-btn" data-tab="tab-kasbon"><span class="tab-num">05</span><span class="tab-label">Nota &amp; Master</span></button>
-        </div>
-      </nav>
-      <div class="nav-rail__foot">
-        <button class="nav-link" id="btn-settings">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="7" cy="18" r="1.6" fill="currentColor" stroke="none"/></svg>
-          <span class="nav-label">Pengaturan Global</span>
-        </button>
-        <div class="nav-rail__region nav-label" id="nav-region-info">Wilayah: —</div>
-        <div class="nav-rail__conn">
-          <span class="status-dot local" id="conn-status-dot"></span>
-          <span class="nav-label" id="conn-status-text">Memuat…</span>
-        </div>
+      <input type="file" id="import-file" accept=".xlsx,.xls" class="hidden" />
+      <button class="btn btn--sm" id="btn-archive-save">Simpan Draft</button>
+      <button class="btn btn--primary btn--sm" id="btn-freeze-top">Kunci Anggaran</button>
+    </div>
+  </header>
+
+  <div class="dock-wrap">
+    <nav class="dock" aria-label="Navigasi utama">
+      <div class="dock__inner" id="tabbar-inner">
+        <button class="tab-btn active" data-tab="tab-petak">Pra-Desain</button>
+        <button class="tab-btn" data-tab="tab-rekap">RAB &amp; Struktur</button>
+        <button class="tab-btn" data-tab="tab-ruang">Spesifikasi</button>
+        <button class="tab-btn" data-tab="tab-progres">Kontrol Proyek</button>
+        <button class="tab-btn" data-tab="tab-arsip">Arsip Proyek</button>
+        <span class="dock__sep" aria-hidden="true"></span>
+        <button class="tab-btn" data-tab="tab-basis-data">Basis Data</button>
       </div>
-    </aside>
-
-    <!-- Area utama -->
-    <div class="app-main">
-      <header class="topbar">
-        <button class="nav-toggle" id="nav-toggle" aria-label="Tutup/buka rel navigasi">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        </button>
-        <div class="topbar__project">
-          <span class="topbar__project-name" id="topbar-project-name">Proyek</span>
-          <span class="badge draft" id="topbar-status-badge">DRAFT</span>
-        </div>
-        <div class="topbar__province">
-          <label class="topbar__label" for="in-id-provinsi">Provinsi</label>
-          <select id="in-id-provinsi" class="topbar__select"></select>
-        </div>
-        <div class="topbar__metrics" id="topbar-metrics"></div>
-        <div class="topbar__actions">
-          <button class="btn btn--sm" id="btn-import-excel">Impor Excel</button>
-          <button class="btn btn--sm" id="btn-brand">Merek</button>
-          <button class="btn btn--sm" id="btn-antrean">Antrean</button>
-          <input type="file" id="import-file" accept=".xlsx,.xls" class="hidden" />
-          <div class="dropdown" id="export-dropdown">
-            <button class="btn btn--sm" id="btn-export-toggle">Ekspor
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-            </button>
-            <div class="dropdown__menu">
-              <button class="dropdown__item" id="btn-export-excel-top">Excel (.xlsx)</button>
-              <button class="dropdown__item" id="btn-print-top">Cetak PDF</button>
-            </div>
-          </div>
-          <button class="btn btn--primary btn--sm" id="btn-freeze-top">Kunci Anggaran</button>
-        </div>
-      </header>
-
-      <main class="container">
+    </nav>
+    <div class="capsule">
+      <span class="status-dot local" id="conn-status-dot"></span>
+      <span class="capsule__status" id="conn-status-text">Live</span>
+      <button class="capsule__btn" id="btn-antrean">Antrean</button>
+      <button class="capsule__btn" id="btn-settings" aria-label="Pengaturan" title="Pengaturan Global">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="7" cy="18" r="1.6" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </div>
+  </div>
 
   <main class="container">
-    <!-- ================= 01 PETAK AWAL ================= -->
+    <!-- ================= 01 PRA-DESAIN (PETAK AWAL) ================= -->
     <section id="tab-petak" class="tab-panel">
-      <div class="panel">
-        <div class="panel__head flex-between">
-          <div>
-            <h2>Parameter Petak Awal &amp; Grid As</h2>
-            <div class="panel__title-desc">Denah garis, grid kolom, dan dimensi pondasi</div>
+      <div class="pra-split">
+        <!-- Panel kiri: parameter -->
+        <aside class="pra-params" id="pra-params">
+          <div class="pra-params__head">
+            <h3>Parameter</h3>
+            <button class="pra-collapse" id="pra-collapse" aria-label="Ciutkan parameter" title="Ciutkan">−</button>
           </div>
-          <div class="btn-group">
-            <button class="btn btn--sm btn--primary" id="btn-3d-detail">3D Detail Struktur</button>
+          <div class="pra-params__body" id="pra-params-body">
+            <div id="guardrail-list" class="mb-1"></div>
+            <form id="grid-form" autocomplete="off">
+              <fieldset class="param-group">
+                <legend>Geometri &amp; Grid</legend>
+                <div class="field"><label>Panjang P (m)</label><input type="number" id="in-P" step="0.1" min="0" /></div>
+                <div class="field"><label>Lebar L (m)</label><input type="number" id="in-L" step="0.1" min="0" /></div>
+                <div class="field"><label>Jarak bp (m)</label><input type="number" id="in-bp" step="0.1" min="0" /></div>
+                <div class="field"><label>Grid X (As)</label><input type="number" id="in-gridX" step="1" min="1" /></div>
+                <div class="field"><label>Grid Y (As)</label><input type="number" id="in-gridY" step="1" min="1" /></div>
+                <div class="field"><label>Jumlah Lantai</label><input type="number" id="in-lantai" step="1" min="1" max="3" /></div>
+              </fieldset>
+              <fieldset class="param-group">
+                <legend>Struktur &amp; Atap</legend>
+                <div class="field"><label>Tinggi Dinding (m)</label><input type="number" id="in-tinggi" step="0.1" min="0" /></div>
+                <div class="field"><label>Kedalaman Galian (m)</label><input type="number" id="in-galian" step="0.1" min="0" /></div>
+                <div class="field"><label>Material Dinding</label>
+                  <select id="in-material" class="pr-3">
+                    <option value="hebel">Hebel 10 cm</option>
+                    <option value="bata">Bata Merah</option>
+                  </select>
+                </div>
+                <div class="field"><label>Model Atap</label>
+                  <select id="in-atap" class="pr-3">
+                    <option value="Limasan">Limasan</option>
+                    <option value="Pelana">Pelana</option>
+                    <option value="Datar">Datar</option>
+                  </select>
+                </div>
+              </fieldset>
+              <fieldset class="param-group">
+                <legend>Finishing Eksterior</legend>
+                <div class="field"><label>Warna Eksterior</label><input type="text" id="in-warna-ext" /></div>
+                <div class="field"><label>Kelas Cat Eksterior</label>
+                  <select id="in-kelas-ext" class="pr-3">
+                    <option value="Ekonomis">Ekonomis</option>
+                    <option value="Standar">Standar</option>
+                    <option value="Premium">Premium</option>
+                  </select>
+                </div>
+                <div class="field"><label>Lapis Cat</label><input type="number" id="in-lapis-cat" step="1" min="1" max="4" /></div>
+                <div class="field"><label>Sealer Aktif</label>
+                  <div class="segmented" id="in-sealer" data-value="1">
+                    <button type="button" class="segmented__btn active" data-val="1">Ya</button>
+                    <button type="button" class="segmented__btn" data-val="0">Tidak</button>
+                  </div>
+                </div>
+              </fieldset>
+            </form>
           </div>
-        </div>
-        <div class="panel__body">
-          <div id="guardrail-list" class="mb-1"></div>
-          <form id="grid-form" class="field-row" autocomplete="off">
-            <div class="field"><label>Panjang P (m)</label><input type="number" id="in-P" step="0.1" min="0" /></div>
-            <div class="field"><label>Lebar L (m)</label><input type="number" id="in-L" step="0.1" min="0" /></div>
-            <div class="field"><label>Jarak bp (m)</label><input type="number" id="in-bp" step="0.1" min="0" /></div>
-            <div class="field"><label>Grid X (As)</label><input type="number" id="in-gridX" step="1" min="1" /></div>
-            <div class="field"><label>Grid Y (As)</label><input type="number" id="in-gridY" step="1" min="1" /></div>
-            <div class="field"><label>Jumlah Lantai</label><input type="number" id="in-lantai" step="1" min="1" max="3" /></div>
-            <div class="field"><label>Tinggi Dinding (m)</label><input type="number" id="in-tinggi" step="0.1" min="0" /></div>
-            <div class="field"><label>Kedalaman Galian (m)</label><input type="number" id="in-galian" step="0.1" min="0" /></div>
-            <div class="field"><label>Material Dinding</label>
-              <select id="in-material">
-                <option value="hebel">Hebel 10 cm</option>
-                <option value="bata">Bata Merah</option>
-              </select>
-            </div>
-            <div class="field"><label>Model Atap</label>
-              <select id="in-atap">
-                <option value="Limasan">Limasan</option>
-                <option value="Pelana">Pelana</option>
-                <option value="Datar">Datar</option>
-              </select>
-            </div>
-            <div class="field"><label>Warna Eksterior</label><input type="text" id="in-warna-ext" /></div>
-            <div class="field"><label>Kelas Cat Eksterior</label>
-              <select id="in-kelas-ext">
-                <option value="Ekonomis">Ekonomis</option>
-                <option value="Standar">Standar</option>
-                <option value="Premium">Premium</option>
-              </select>
-            </div>
-            <div class="field"><label>Lapis Cat</label><input type="number" id="in-lapis-cat" step="1" min="1" max="4" /></div>
-            <div class="field"><label>Sealer Aktif</label>
-              <select id="in-sealer"><option value="1">Ya</option><option value="0">Tidak</option></select>
-            </div>
-          </form>
-        </div>
-      </div>
+        </aside>
 
-      <div class="grid-2">
-        <div class="panel">
-          <div class="panel__head">
-            <h3>Denah Garis Petak Awal &amp; Grid As</h3>
-          </div>
-          <div class="panel__body">
-            <div class="btn-group--seg mb-1" id="focus-btns">
-              <button class="btn focus-btn active" data-focus="Semua">Semua</button>
-              <button class="btn focus-btn" data-focus="Bouwplank">Bouwplank</button>
-              <button class="btn focus-btn" data-focus="Galian">Galian</button>
-              <button class="btn focus-btn" data-focus="Footplat">Footplat</button>
+        <!-- Panel kanan: Live Preview Studio -->
+        <div class="pra-studio">
+          <div class="pra-studio__toolbar">
+            <div class="btn-group--seg" id="pra-mode">
+              <button class="btn pra-mode-btn active" data-mode="split">Split 2D + 3D</button>
+              <button class="btn pra-mode-btn" data-mode="denah">2D Denah</button>
+              <button class="btn pra-mode-btn" data-mode="3d">3D Interaktif</button>
+              <button class="btn pra-mode-btn" data-mode="potongan">Potongan</button>
             </div>
-            <div class="svg-stage" id="svg-gridas"></div>
+            <span class="badge live" id="pra-live-badge">Live Preview</span>
+            <div class="pra-studio__spacer"></div>
+            <button class="btn btn--sm" id="pra-reset-cam">Reset Kamera</button>
+            <button class="btn btn--sm" id="btn-3d-detail">Detail Struktur</button>
+            <button class="btn btn--sm" id="pra-pdf">Unduh PDF</button>
+            <button class="btn btn--sm btn--primary" id="pra-gif">Unduh GIF</button>
           </div>
-        </div>
-        <div class="panel">
-          <div class="panel__head"><h3>Potongan Vertikal Pondasi</h3></div>
-          <div class="panel__body">
-            <div class="svg-stage" id="svg-potongan"></div>
+          <div class="pra-studio__viewport mode-split" id="pra-viewport">
+            <div class="pra-pane pra-pane--gridas" id="pra-pane-gridas">
+              <div class="pra-pane__head">
+                <h4>Denah Garis Petak Awal &amp; Grid As</h4>
+                <div class="btn-group--seg" id="focus-btns">
+                  <button class="btn focus-btn active" data-focus="Semua">Semua</button>
+                  <button class="btn focus-btn" data-focus="Bouwplank">Bouwplank</button>
+                  <button class="btn focus-btn" data-focus="Galian">Galian</button>
+                  <button class="btn focus-btn" data-focus="Footplat">Footplat</button>
+                </div>
+              </div>
+              <div class="svg-stage" id="svg-gridas"></div>
+            </div>
+            <div class="pra-pane pra-pane--3d" id="pra-pane-3d">
+              <div class="pra-pane__head"><h4>3D Massa Rumah</h4></div>
+              <div class="pra-3d-canvas" id="pra-3d"></div>
+            </div>
+            <div class="pra-pane pra-pane--potongan" id="pra-pane-potongan">
+              <div class="pra-pane__head"><h4>Potongan Vertikal Pondasi</h4></div>
+              <div class="svg-stage" id="svg-potongan"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -356,9 +373,48 @@
         </div>
       </div>
     </section>
-      </main>
-    </div>
-  </div>
+
+    <!-- ================= ARSIP PROYEK ================= -->
+    <section id="tab-arsip" class="tab-panel hidden">
+      <div class="panel">
+        <div class="panel__head"><h2>Arsip Proyek</h2></div>
+        <div class="panel__body">
+          <div class="subtabs" id="arsip-subtabs">
+            <button class="subtab active" data-arsip="draft">Draft Proyek</button>
+            <button class="subtab" data-arsip="laporan">Laporan</button>
+            <button class="subtab" data-arsip="cancel">Cancel Proyek</button>
+          </div>
+          <div id="arsip-subtab-body" class="mt-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= BASIS DATA ================= -->
+    <section id="tab-basis-data" class="tab-panel hidden">
+      <div class="panel">
+        <div class="panel__head flex-between">
+          <div><h2>Basis Data</h2><div class="panel__title-desc">Data master baca saja (AHSP, harga, merek, IKK)</div></div>
+          <div class="btn-group">
+            <button class="btn" id="btn-tinjau-antrean">Tinjau Antrean Nasional</button>
+            <button class="btn" id="btn-impor-basis">Impor Excel</button>
+          </div>
+        </div>
+        <div class="panel__body">
+          <div class="field-row">
+            <div class="field"><label>Pencarian</label><input type="text" id="bd-search" placeholder="Cari kode / nama…" /></div>
+            <div class="field"><label>Filter Kategori</label><select id="bd-kategori"></select></div>
+          </div>
+          <div class="subtabs" id="bd-subtabs">
+            <button class="subtab active" data-bd="ahsp">AHSP</button>
+            <button class="subtab" data-bd="harga">Harga Bahan &amp; Upah</button>
+            <button class="subtab" data-bd="merek">Katalog Merek</button>
+            <button class="subtab" data-bd="provinsi">IKK Provinsi</button>
+          </div>
+          <div class="table-wrap mt-1" id="bd-table"></div>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
 
@@ -398,6 +454,7 @@
   <script src="./js/data-seed.js"></script>
   <script src="./js/region-pricing.js"></script>
   <script src="./js/theme-engine.js"></script>
+  <script src="./js/gif-encoder.js"></script>
   <script src="./js/calc-engine.js"></script>
   <script src="./js/field-tracker.js"></script>
   <script src="./js/svg-renderer.js"></script>
