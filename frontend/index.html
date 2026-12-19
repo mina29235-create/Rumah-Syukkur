@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator RAB & Kontrol Proyek</title>
+  <meta name="theme-color" content="#0B1F4D" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+  <link rel="stylesheet" href="./assets/print.css" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- Rel Navigasi Kiri -->
+    <aside class="nav-rail" id="nav-rail">
+      <div class="nav-rail__brand">
+        <div class="app-header__logo" id="app-logo">RAB</div>
+        <div class="nav-rail__brand-text">
+          <div class="app-header__title" id="app-title">Kalkulator RAB &amp; Kontrol Proyek</div>
+          <div class="app-header__sub" id="app-subtitle">Web App Internal Konstruksi</div>
+        </div>
+      </div>
+      <nav class="tabbar" aria-label="Navigasi utama">
+        <div class="tabbar__inner" id="tabbar-inner">
+          <button class="tab-btn active" data-tab="tab-petak"><span class="tab-num">01</span><span class="tab-label">Petak Awal</span></button>
+          <button class="tab-btn" data-tab="tab-ruang"><span class="tab-num">02</span><span class="tab-label">Ruangan &amp; Cat</span></button>
+          <button class="tab-btn" data-tab="tab-rekap"><span class="tab-num">03</span><span class="tab-label">Rekap BoM</span></button>
+          <button class="tab-btn" data-tab="tab-progres"><span class="tab-num">04</span><span class="tab-label">Progres &amp; Kurva S</span></button>
+          <button class="tab-btn" data-tab="tab-kasbon"><span class="tab-num">05</span><span class="tab-label">Nota &amp; Master</span></button>
+        </div>
+      </nav>
+      <div class="nav-rail__foot">
+        <button class="nav-link" id="btn-settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="7" cy="18" r="1.6" fill="currentColor" stroke="none"/></svg>
+          <span class="nav-label">Pengaturan Global</span>
+        </button>
+        <div class="nav-rail__region nav-label" id="nav-region-info">Wilayah: —</div>
+        <div class="nav-rail__conn">
+          <span class="status-dot local" id="conn-status-dot"></span>
+          <span class="nav-label" id="conn-status-text">Memuat…</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area utama -->
+    <div class="app-main">
+      <header class="topbar">
+        <button class="nav-toggle" id="nav-toggle" aria-label="Tutup/buka rel navigasi">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="topbar__project">
+          <span class="topbar__project-name" id="topbar-project-name">Proyek</span>
+          <span class="badge draft" id="topbar-status-badge">DRAFT</span>
+        </div>
+        <div class="topbar__province">
+          <label class="topbar__label" for="in-id-provinsi">Provinsi</label>
+          <select id="in-id-provinsi" class="topbar__select"></select>
+        </div>
+        <div class="topbar__metrics" id="topbar-metrics"></div>
+        <div class="topbar__actions">
+          <button class="btn btn--sm" id="btn-import-excel">Impor Excel</button>
+          <button class="btn btn--sm" id="btn-brand">Merek</button>
+          <button class="btn btn--sm" id="btn-antrean">Antrean</button>
+          <input type="file" id="import-file" accept=".xlsx,.xls" class="hidden" />
+          <div class="dropdown" id="export-dropdown">
+            <button class="btn btn--sm" id="btn-export-toggle">Ekspor
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="dropdown__menu">
+              <button class="dropdown__item" id="btn-export-excel-top">Excel (.xlsx)</button>
+              <button class="dropdown__item" id="btn-print-top">Cetak PDF</button>
+            </div>
+          </div>
+          <button class="btn btn--primary btn--sm" id="btn-freeze-top">Kunci Anggaran</button>
+        </div>
+      </header>
+
+      <main class="container">
+
+  <main class="container">
+    <!-- ================= 01 PETAK AWAL ================= -->
+    <section id="tab-petak" class="tab-panel">
+      <div class="panel">
+        <div class="panel__head flex-between">
+          <div>
+            <h2>Parameter Petak Awal &amp; Grid As</h2>
+            <div class="panel__title-desc">Denah garis, grid kolom, dan dimensi pondasi</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn--sm btn--primary" id="btn-3d-detail">3D Detail Struktur</button>
+          </div>
+        </div>
+        <div class="panel__body">
+          <div id="guardrail-list" class="mb-1"></div>
+          <form id="grid-form" class="field-row" autocomplete="off">
+            <div class="field"><label>Panjang P (m)</label><input type="number" id="in-P" step="0.1" min="0" /></div>
+            <div class="field"><label>Lebar L (m)</label><input type="number" id="in-L" step="0.1" min="0" /></div>
+            <div class="field"><label>Jarak bp (m)</label><input type="number" id="in-bp" step="0.1" min="0" /></div>
+            <div class="field"><label>Grid X (As)</label><input type="number" id="in-gridX" step="1" min="1" /></div>
+            <div class="field"><label>Grid Y (As)</label><input type="number" id="in-gridY" step="1" min="1" /></div>
+            <div class="field"><label>Jumlah Lantai</label><input type="number" id="in-lantai" step="1" min="1" max="3" /></div>
+            <div class="field"><label>Tinggi Dinding (m)</label><input type="number" id="in-tinggi" step="0.1" min="0" /></div>
+            <div class="field"><label>Kedalaman Galian (m)</label><input type="number" id="in-galian" step="0.1" min="0" /></div>
+            <div class="field"><label>Material Dinding</label>
+              <select id="in-material">
+                <option value="hebel">Hebel 10 cm</option>
+                <option value="bata">Bata Merah</option>
+              </select>
+            </div>
+            <div class="field"><label>Model Atap</label>
+              <select id="in-atap">
+                <option value="Limasan">Limasan</option>
+                <option value="Pelana">Pelana</option>
+                <option value="Datar">Datar</option>
+              </select>
+            </div>
+            <div class="field"><label>Warna Eksterior</label><input type="text" id="in-warna-ext" /></div>
+            <div class="field"><label>Kelas Cat Eksterior</label>
+              <select id="in-kelas-ext">
+                <option value="Ekonomis">Ekonomis</option>
+                <option value="Standar">Standar</option>
+                <option value="Premium">Premium</option>
+              </select>
+            </div>
+            <div class="field"><label>Lapis Cat</label><input type="number" id="in-lapis-cat" step="1" min="1" max="4" /></div>
+            <div class="field"><label>Sealer Aktif</label>
+              <select id="in-sealer"><option value="1">Ya</option><option value="0">Tidak</option></select>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel__head">
+            <h3>Denah Garis Petak Awal &amp; Grid As</h3>
+          </div>
+          <div class="panel__body">
+            <div class="btn-group--seg mb-1" id="focus-btns">
+              <button class="btn focus-btn active" data-focus="Semua">Semua</button>
+              <button class="btn focus-btn" data-focus="Bouwplank">Bouwplank</button>
+              <button class="btn focus-btn" data-focus="Galian">Galian</button>
+              <button class="btn focus-btn" data-focus="Footplat">Footplat</button>
+            </div>
+            <div class="svg-stage" id="svg-gridas"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel__head"><h3>Potongan Vertikal Pondasi</h3></div>
+          <div class="panel__body">
+            <div class="svg-stage" id="svg-potongan"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head"><h3>Material Awal (Volume Geometri)</h3></div>
+        <div class="panel__body table-wrap">
+          <table class="data" id="tbl-material-awal">
+            <thead><tr><th>Komponen</th><th class="num">Volume</th><th class="num">Satuan</th><th>Keterangan</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 02 RUANGAN & CAT ================= -->
+    <section id="tab-ruang" class="tab-panel hidden">
+      <div class="panel">
+        <div class="panel__head flex-between">
+          <div><h2>Ruangan &amp; Cat</h2><div class="panel__title-desc">CRUD kartu ruangan per lantai</div></div>
+          <div class="btn-group">
+            <div class="btn-group--seg" id="lantai-toggle"></div>
+            <button class="btn btn--primary" id="btn-add-room">+ Tambah Ruangan</button>
+            <button class="btn btn--sm" id="btn-3d-massa">3D Massa Rumah</button>
+          </div>
+        </div>
+        <div class="panel__body">
+          <div id="room-cards" class="grid-2"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel__head"><h3>Denah Lantai Aktif</h3></div>
+          <div class="panel__body"><div class="svg-stage" id="svg-denah-ruangan"></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel__head"><h3>Tampak Depan</h3></div>
+          <div class="panel__body"><div class="svg-stage" id="svg-tampak-depan"></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head"><h3>Katalog Ornamen (Tahap 9)</h3></div>
+        <div class="panel__body">
+          <div class="ornamen-grid" id="ornamen-grid"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head"><h3>Item Custom Vendor</h3></div>
+        <div class="panel__body">
+          <form id="form-custom-vendor" class="field-row" autocomplete="off">
+            <div class="field"><label>Nama Item</label><input type="text" id="cv-nama" placeholder="cth: Air Mancur Batu" /></div>
+            <div class="field"><label>Zona</label>
+              <select id="cv-zona"><option>Interior</option><option>Eksterior</option><option>Struktur</option></select>
+            </div>
+            <div class="field"><label>Satuan</label><input type="text" id="cv-satuan" value="m2" /></div>
+            <div class="field"><label>Volume</label><input type="number" id="cv-volume" step="0.1" min="0" value="1" /></div>
+            <div class="field"><label>Harga Satuan (Rp)</label><input type="number" id="cv-harga" step="1000" min="0" /></div>
+            <div class="field"><button type="submit" class="btn btn--accent">Tambah Item</button></div>
+          </form>
+          <div class="table-wrap mt-1">
+            <table class="data" id="tbl-custom-vendor">
+              <thead><tr><th>Nama</th><th>Zona</th><th>Satuan</th><th class="num">Volume</th><th class="num">Harga</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head"><h3>Checklist Utilitas Tetap (Non-Struktur Luar)</h3></div>
+        <div class="panel__body" id="util-checkboxes"></div>
+      </div>
+    </section>
+
+    <!-- ================= 03 REKAP BOM ================= -->
+    <section id="tab-rekap" class="tab-panel hidden">
+      <div class="panel">
+        <div class="panel__head flex-between">
+          <div><h2>Rekap BoM</h2><div class="panel__title-desc">Ringkasan material &amp; riwayat freeze</div></div>
+          <div class="btn-group">
+            <select id="mode-banding" class="btn">
+              <option>Lengkap dengan Ornamen</option>
+              <option>Tanpa Ornamen</option>
+            </select>
+            <button class="btn" id="btn-save">Simpan Proyek</button>
+            <button class="btn btn--accent" id="btn-freeze">Kunci Anggaran (Freeze)</button>
+            <button class="btn" id="btn-revisi">Buat Revisi Draft Baru</button>
+            <button class="btn" id="btn-export-excel">Ekspor Excel (.xlsx)</button>
+            <button class="btn" id="btn-print">Cetak PDF</button>
+          </div>
+        </div>
+        <div class="panel__body">
+          <div class="kpi-strip" id="kpi-strip"></div>
+          <div class="subtabs" id="bom-subtabs">
+            <button class="subtab active" data-subtab="ringkasan">Ringkasan Tahap</button>
+            <button class="subtab" data-subtab="pasir">Pasir Batu &amp; Semen</button>
+            <button class="subtab" data-subtab="besi">Besi Kayu &amp; Finishing</button>
+            <button class="subtab" data-subtab="tenaga">Tenaga Kerja HOK</button>
+            <button class="subtab" data-subtab="atap">Referensi Atap &amp; MEP</button>
+            <button class="subtab" data-subtab="freeze">Riwayat Freeze</button>
+          </div>
+          <div id="bom-subtab-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 04 PROGRES & KURVA S ================= -->
+    <section id="tab-progres" class="tab-panel hidden">
+      <div class="panel">
+        <div class="panel__head flex-between">
+          <div><h2>Progres &amp; Kurva S</h2><div class="panel__title-desc">Realisasi lapangan, EV/AC, kontrol overbudget</div></div>
+          <div class="btn-group">
+            <button class="btn" id="btn-load-sim">Muat Simulasi 1-4</button>
+            <button class="btn btn--danger" id="btn-del-sim">Hapus Simulasi</button>
+            <button class="btn btn--primary" id="btn-save-sched">Simpan Jadwal &amp; RAP</button>
+          </div>
+        </div>
+        <div class="panel__body">
+          <div id="field-status-banner" class="mb-1"></div>
+          <div id="sim-banner" class="mb-1"></div>
+          <div class="field-row">
+            <div class="field"><label>Durasi (minggu)</label><input type="number" id="fp-durasi" min="1" max="104" /></div>
+            <div class="field"><label>Tanggal Mulai</label><input type="date" id="fp-tgl" /></div>
+            <div class="field"><label>Faktor RAP Global (%)</label><input type="number" id="fp-faktor" min="1" max="150" /></div>
+          </div>
+          <div class="grid-2 mt-1">
+            <div class="panel">
+              <div class="panel__head"><h3>Kurva S</h3></div>
+              <div class="panel__body">
+                <label class="fs-small"><input type="checkbox" id="fp-serapan" checked /> Tampilkan Serapan Biaya %</label>
+                <div class="chart-box" id="chart-s-curve"></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel__head"><h3>RAB / RAP / AC per Tahap</h3></div>
+              <div class="panel__body"><div class="chart-box" id="chart-bar"></div></div>
+            </div>
+          </div>
+          <div class="table-wrap mt-2" id="tbl-tahap-wrap"></div>
+          <div class="panel mt-2">
+            <div class="panel__head"><h3>Riwayat Progres (Log)</h3></div>
+            <div class="panel__body table-wrap" id="log-history"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 05 NOTA & MASTER ================= -->
+    <section id="tab-kasbon" class="tab-panel hidden">
+      <div class="panel">
+        <div class="panel__head flex-between">
+          <div><h2>Nota &amp; Master</h2><div class="panel__title-desc">Realisasi nota belanja, RAP setting, antrean offline</div></div>
+          <div class="btn-group">
+            <span class="fs-small text-muted" id="queue-badge"></span>
+            <button class="btn" id="btn-send-queue">Kirim Ulang Antrean</button>
+          </div>
+        </div>
+        <div class="panel__body">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel__head"><h3>Input Nota Belanja</h3></div>
+              <div class="panel__body">
+                <form id="form-nota" autocomplete="off">
+                  <div class="field-row">
+                    <div class="field"><label>Item BoM / Non-BoM</label><select id="nt-kode"></select></div>
+                    <div class="field"><label>Tahap</label><select id="nt-tahap"></select></div>
+                    <div class="field"><label>Minggu ke-</label><input type="number" id="nt-minggu" min="1" value="1" /></div>
+                    <div class="field"><label>Tanggal</label><input type="date" id="nt-tanggal" /></div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field"><label>Nama Item</label><input type="text" id="nt-nama" /></div>
+                    <div class="field"><label>Vendor/Toko</label><input type="text" id="nt-vendor" /></div>
+                    <div class="field"><label>Volume Riil</label><input type="number" id="nt-volume" step="0.01" min="0" /></div>
+                    <div class="field"><label>Satuan</label><input type="text" id="nt-satuan" /></div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field"><label>Harga Satuan Riil (Rp)</label><input type="number" id="nt-harga" step="1" min="0" /></div>
+                    <div class="field"><label>Total Nota (Rp)</label><input type="number" id="nt-total" step="1" min="0" /></div>
+                    <div class="field"><label>Override Manual</label><select id="nt-override"><option value="0">Otomatis</option><option value="1">Manual</option></select></div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field"><label>Metode Bayar</label><select id="nt-metode"><option>Tunai</option><option>Transfer</option><option>Kredit</option></select></div>
+                    <div class="field"><label>Status Bayar</label><select id="nt-bayar"><option>Lunas</option><option>DP</option><option>Hutang Toko</option></select></div>
+                    <div class="field"><label>Pelapor</label><input type="text" id="nt-pelapor" value="Logistik" /></div>
+                    <div class="field"><label>Foto Nota (HP)</label><input type="file" id="nt-foto" accept="image/jpeg,image/png,image/webp" /></div>
+                  </div>
+                  <div class="field"><label>Catatan</label><input type="text" id="nt-catatan" /></div>
+                  <button type="submit" class="btn btn--accent">Simpan Nota</button>
+                </form>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel__head"><h3>RAP per Tahap (override %)</h3></div>
+              <div class="panel__body table-wrap" id="rap-override"></div>
+            </div>
+          </div>
+          <div class="table-wrap mt-2" id="tbl-nota-wrap"></div>
+        </div>
+      </div>
+    </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal__head">
+        <h3 id="modal-title">Judul</h3>
+        <button class="modal__close" id="modal-close" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal__body" id="modal-body"></div>
+      <div class="modal__foot" id="modal-foot"></div>
+    </div>
+  </div>
+
+  <!-- Lightbox foto -->
+  <div class="lightbox-backdrop" id="lightbox">
+    <img id="lightbox-img" alt="Foto" />
+    <button class="lb-close" id="lightbox-close" aria-label="Tutup">&times;</button>
+  </div>
+
+  <!-- Viewer 3D (overlay penuh) -->
+  <div id="viewer3d" class="viewer3d hidden">
+    <div class="viewer3d__bar">
+      <div class="viewer3d__title" id="v3d-title">3D</div>
+      <div class="viewer3d__tools" id="v3d-tools"></div>
+      <button class="btn btn--sm" id="v3d-close">Tutup ✕</button>
+    </div>
+    <div class="viewer3d__stage" id="v3d-canvas"></div>
+    <div class="viewer3d__hint">Seret untuk rotasi · scroll untuk zoom · klik kanan untuk geser</div>
+  </div>
+
+  <!-- Root cetak (vektor) -->
+  <div id="print-root"></div>
+
+  <script src="./js/utils.js"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/data-seed.js"></script>
+  <script src="./js/region-pricing.js"></script>
+  <script src="./js/theme-engine.js"></script>
+  <script src="./js/calc-engine.js"></script>
+  <script src="./js/field-tracker.js"></script>
+  <script src="./js/svg-renderer.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/three-viewer.js"></script>
+  <script src="./js/chart-renderer.js"></script>
+  <script src="./js/image-uploader.js"></script>
+  <script src="./js/excel-importer.js"></script>
+  <script src="./js/excel-exporter.js"></script>
+  <script src="./js/pdf-printer.js"></script>
+  <script src="./js/app.js"></script>
+  <script>
+    (function () {
+      if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function () { /* offline/unsupported */ });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

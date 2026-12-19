@@ -1,0 +1,102 @@
+/* ============================================================
+ * print.css — Aturan cetak PDF vektor.
+ * #print-root disembunyikan di layar, ditampilkan saat print.
+ * print-color-adjust: exact agar warna/header tetap tercetak.
+ * ============================================================ */
+
+#print-root { display: none; }
+
+@media print {
+  /* Sembunyikan seluruh UI aplikasi saat mencetak */
+  .app-shell,
+  .nav-rail,
+  .topbar,
+  .tabbar,
+  main.container,
+  .toast-wrap,
+  .modal-backdrop,
+  .lightbox-backdrop,
+  #viewer3d,
+  .no-print {
+    display: none !important;
+  }
+
+  #print-root {
+    display: block !important;
+    color: #1c1c1c;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #1c1c1c !important;
+  }
+
+  /* Header tabel berulang di tiap halaman */
+  #print-root thead {
+    display: table-header-group;
+  }
+
+  /* Hindari pemotongan di tengah blok */
+  #print-root .print-section,
+  #print-root table,
+  #print-root figure,
+  #print-root img,
+  #print-root .signature-block {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  #print-root h1,
+  #print-root h2,
+  #print-root h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  #print-root table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10.5px;
+  }
+  #print-root th,
+  #print-root td {
+    border: 1px solid #D6D3CB;
+    padding: 4px 6px;
+    text-align: left;
+  }
+  #print-root th {
+    background: #0B1F4D !important;
+    color: #ffffff !important;
+  }
+  #print-root td.num,
+  #print-root th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  #print-root .total-row td {
+    font-weight: 700;
+    background: #f4efdd !important;
+    border-top: 2px solid #D4AF37;
+    border-bottom: 3px double #D4AF37;
+  }
+
+  /* Watermark draft */
+  #print-root .watermark {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-30deg);
+    font-size: 72px;
+    font-weight: 700;
+    color: rgba(128, 0, 0, 0.09);
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 9999;
+  }
+}

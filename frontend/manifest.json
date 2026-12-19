@@ -1,0 +1,20 @@
+{
+  "name": "Kalkulator RAB & Kontrol Proyek",
+  "short_name": "RAB Proyek",
+  "description": "Web App Internal Kalkulator RAB & Kontrol Proyek Konstruksi",
+  "lang": "id",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F6F2",
+  "theme_color": "#0B1F4D",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
