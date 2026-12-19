@@ -1,0 +1,8 @@
+gas/
+*.gs
+.clasp.json
+.env
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
